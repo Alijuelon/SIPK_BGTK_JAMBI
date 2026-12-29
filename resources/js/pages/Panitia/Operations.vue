@@ -107,6 +107,13 @@ export type AttendeeRow = {
     user_name: string;
 };
 
+export type OperationsPart =
+    | 'dokumen'
+    | 'logistik'
+    | 'rab'
+    | 'notula'
+    | 'kehadiran';
+
 const props = defineProps<{
     activity: { id: number; title: string; status: string };
     documents: DocumentRow[];
@@ -122,8 +129,19 @@ const props = defineProps<{
     canSignMinute: boolean;
     canManageSpj: boolean;
     canViewLetters: boolean;
+    canManageRab: boolean;
+    canViewRab: boolean;
+    canManageRecords: boolean;
+    manageableCategories: string[];
+    reviewableCategories: string[];
+    /** Panel yang ditampilkan; kosong berarti semua. */
+    parts?: OperationsPart[];
     embedded?: boolean;
 }>();
+
+const showPart = (part: OperationsPart) =>
+    (props.parts?.includes(part) ?? true) &&
+    (part !== 'rab' || props.canViewRab);
 
 const selectClass =
     'h-11 w-full rounded-input border border-input-border bg-surface px-3 text-body text-ink outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/35 md:h-10';
@@ -138,13 +156,13 @@ const documentCategories: Record<string, string> = {
     spj: 'SPJ (Surat Pertanggungjawaban)',
 };
 
-const availableDocumentCategories = computed<Record<string, string>>(() => {
-    if (props.canManage) return documentCategories;
-
-    return Object.fromEntries(
-        Object.entries(documentCategories).filter(([value]) => value === 'spj'),
-    );
-});
+const availableDocumentCategories = computed<Record<string, string>>(() =>
+    Object.fromEntries(
+        Object.entries(documentCategories).filter(([value]) =>
+            props.manageableCategories.includes(value),
+        ),
+    ),
+);
 
 const logisticCategories: Record<string, string> = {
     ruangan: 'Ruangan',
@@ -215,7 +233,7 @@ const docBusy = ref(false);
 const docErrors = ref<Record<string, string>>({});
 
 const resetDocForm = () => {
-    docForm.category = props.canManage ? 'kak' : 'spj';
+    docForm.category = props.manageableCategories[0] ?? 'kak';
     docForm.title = '';
     docForm.notes = '';
     docFile.value = null;
@@ -654,16 +672,16 @@ const sessionTitleFor = (id: number): string =>
                 Rekap Presensi Peserta
             </Link>
             <Button
-                v-if="canManage || canManageSpj"
+                v-if="showPart('dokumen') && manageableCategories.length"
                 type="button"
                 size="sm"
                 @click="openDocForm"
             >
                 <Upload class="size-4" stroke-width="1.75" aria-hidden="true" />
-                {{ canManage ? 'Unggah Dokumen' : 'Unggah Dokumen SPJ' }}
+                Unggah Dokumen
             </Button>
             <Button
-                v-if="canManage"
+                v-if="canManage && showPart('logistik')"
                 type="button"
                 size="sm"
                 variant="secondary"
@@ -673,7 +691,7 @@ const sessionTitleFor = (id: number): string =>
                 Tambah Logistik
             </Button>
             <Button
-                v-if="canManage"
+                v-if="canManageRab && showPart('rab')"
                 type="button"
                 size="sm"
                 variant="secondary"
@@ -683,7 +701,7 @@ const sessionTitleFor = (id: number): string =>
                 Rincian RAB
             </Button>
             <Button
-                v-if="canManage"
+                v-if="canManageRecords && showPart('notula')"
                 type="button"
                 size="sm"
                 variant="secondary"
@@ -693,7 +711,11 @@ const sessionTitleFor = (id: number): string =>
                 Notula / Berita Acara
             </Button>
             <Button
-                v-if="canManage && sessions.length"
+                v-if="
+                    canManageRecords &&
+                    showPart('kehadiran') &&
+                    sessions.length
+                "
                 type="button"
                 size="sm"
                 variant="secondary"
@@ -1212,30 +1234,36 @@ const sessionTitleFor = (id: number): string =>
         </FormModal>
 
         <nav
+            v-if="(parts?.length ?? 5) > 1"
             aria-label="Bagian Dokumen & Operasional"
             class="mb-3 flex flex-wrap gap-2"
         >
             <a
+                v-if="showPart('dokumen')"
                 href="#op-dokumen"
                 :class="buttonVariants({ variant: 'secondary', size: 'sm' })"
                 >Dokumen ({{ documents.length }})</a
             >
             <a
+                v-if="showPart('logistik')"
                 href="#op-logistik"
                 :class="buttonVariants({ variant: 'secondary', size: 'sm' })"
                 >Logistik ({{ logistics.length }})</a
             >
             <a
+                v-if="showPart('rab')"
                 href="#op-rab"
                 :class="buttonVariants({ variant: 'secondary', size: 'sm' })"
                 >Rincian RAB ({{ rabItems.length }})</a
             >
             <a
+                v-if="showPart('notula')"
                 href="#op-notula"
                 :class="buttonVariants({ variant: 'secondary', size: 'sm' })"
                 >Notula & Berita Acara ({{ minutes.length }})</a
             >
             <a
+                v-if="showPart('kehadiran')"
                 href="#op-kehadiran"
                 :class="buttonVariants({ variant: 'secondary', size: 'sm' })"
                 >Kehadiran Panitia/Narasumber ({{ attendees.length }})</a
@@ -1243,7 +1271,7 @@ const sessionTitleFor = (id: number): string =>
         </nav>
 
         <div class="space-y-3">
-            <Panel id="op-dokumen">
+            <Panel v-if="showPart('dokumen')" id="op-dokumen">
                 <div class="card-surface">
                     <CardHeader
                         title="Dokumen Perencanaan & Dokumentasi"
@@ -1324,7 +1352,13 @@ const sessionTitleFor = (id: number): string =>
                                     />
                                     Unduh
                                 </a>
-                                <template v-if="canReview">
+                                <template
+                                    v-if="
+                                        reviewableCategories.includes(
+                                            String(row.category),
+                                        )
+                                    "
+                                >
                                     <Button
                                         v-if="row.review_status !== 'approved'"
                                         type="button"
@@ -1369,8 +1403,9 @@ const sessionTitleFor = (id: number): string =>
                                 </template>
                                 <Button
                                     v-if="
-                                        canManage ||
-                                        (canManageSpj && row.category === 'spj')
+                                        manageableCategories.includes(
+                                            String(row.category),
+                                        )
                                     "
                                     type="button"
                                     variant="destructive"
@@ -1390,7 +1425,7 @@ const sessionTitleFor = (id: number): string =>
                 </div>
             </Panel>
 
-            <Panel id="op-logistik">
+            <Panel v-if="showPart('logistik')" id="op-logistik">
                 <div class="card-surface">
                     <CardHeader
                         title="Logistik Kegiatan"
@@ -1480,7 +1515,7 @@ const sessionTitleFor = (id: number): string =>
                 </div>
             </Panel>
 
-            <Panel id="op-rab">
+            <Panel v-if="showPart('rab')" id="op-rab">
                 <div class="card-surface">
                     <CardHeader
                         title="Rincian RAB"
@@ -1521,7 +1556,7 @@ const sessionTitleFor = (id: number): string =>
                         <template #cell-aksi="{ row }">
                             <div class="flex justify-end">
                                 <Button
-                                    v-if="canManage"
+                                    v-if="canManageRab"
                                     type="button"
                                     variant="destructive"
                                     size="sm"
@@ -1546,7 +1581,7 @@ const sessionTitleFor = (id: number): string =>
                 </div>
             </Panel>
 
-            <Panel id="op-notula">
+            <Panel v-if="showPart('notula')" id="op-notula">
                 <div class="card-surface">
                     <CardHeader
                         title="Notula & Berita Acara"
@@ -1609,7 +1644,7 @@ const sessionTitleFor = (id: number): string =>
                                     Sahkan
                                 </Button>
                                 <Button
-                                    v-if="canManage"
+                                    v-if="canManageRecords"
                                     type="button"
                                     variant="destructive"
                                     size="sm"
@@ -1628,7 +1663,7 @@ const sessionTitleFor = (id: number): string =>
                 </div>
             </Panel>
 
-            <Panel id="op-kehadiran">
+            <Panel v-if="showPart('kehadiran')" id="op-kehadiran">
                 <div class="card-surface">
                     <CardHeader
                         title="Kehadiran Panitia & Narasumber"
@@ -1652,7 +1687,7 @@ const sessionTitleFor = (id: number): string =>
                         <template #cell-aksi="{ row }">
                             <div class="flex justify-end">
                                 <Button
-                                    v-if="canManage"
+                                    v-if="canManageRecords"
                                     type="button"
                                     size="sm"
                                     variant="destructive"

@@ -62,7 +62,7 @@ Template SPD (Lembar I + Lembar II Visum), Kuitansi + Rincian Biaya + Perhitunga
 
 Catatan pengisian template:
 - Kop/instansi memakai `system_settings`: `bgtk_province`, `bgtk_address`, `bgtk_city`, `bgtk_unit_code`; bila kosong fallback ke `activities.region` atau `-`.
-- Nama PPK, Bendahara, dan Ketua Panitia diambil dari pengguna aktif berperan terkait (`ppk`, `bendahara`, `activity_committees` posisi `ketua`/`pj`); NIP diambil dari `gtk_profiles.nip` (tampil `-` bila belum ada).
+- Nama dan NIP PPK, PPSPM, serta Bendahara diambil dari menu Super Admin **Identitas Balai**. Nama yang kosong dicetak sebagai garis; Bendahara yang kosong memakai nama Panitia Keuangan kegiatan. Ketua Panitia diambil dari `activity_committees` (posisi `ketua`/`pj`).
 - Nomor SPD/bukti kuitansi masih nomor lokal sistem (belum terhubung SINDE — D4/D14). Nomor Surat Tugas diambil dari `tte_documents` bila tersedia.
 - Alat angkutan default "Angkutan Darat" (atau "Daring" untuk kegiatan daring), tingkat biaya perjalanan dinas dan kepala unit kerja asal masih `-` sampai datanya tersedia di master.
 - Kolom rekening hanya menampilkan nomor masked (`financial_profiles.account_number_masked`) dan nama bank.
@@ -76,7 +76,7 @@ Catatan pengisian template:
 - [ ] Pembulatan resmi (per komponen/baris/total) dan pembulatan ke rupiah penuh.
 - [ ] Perlakuan `budget_commitments` saat realisasi/pembayaran (dikurangi, ditutup, atau dibiarkan).
 - [x] Format resmi SPD (Lembar I & II), kuitansi/rincian biaya, daftar hadir, dan daftar nominatif — template diterima 2026-12-24 (D55).
-- [ ] Pemetaan kolom ekspor SAKTI resmi dan data master pelengkap (NIP PPK/Bendahara, alamat & kode satker BGTK, tingkat biaya perjalanan dinas, kepala unit kerja asal).
+- [ ] Pemetaan kolom ekspor SAKTI resmi dan data master pelengkap (isi awal Identitas Balai: NIP PPK/Bendahara, alamat & kode satker BGTK; tingkat biaya perjalanan dinas, kepala unit kerja asal).
 - [ ] Mekanisme pengembalian (`returned`) dan tenggat klaim/nominatif.
 - [ ] Aturan kegiatan daring (komponen yang tetap dibayarkan).
 

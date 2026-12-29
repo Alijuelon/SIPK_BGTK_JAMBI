@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Head, router } from '@inertiajs/vue3';
 import { ClipboardCheck, Eye, FileSpreadsheet, FileText, Hash, MoreHorizontal, Paperclip, Plus, Send, UserRound } from '@lucide/vue';
-import { ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import CardHeader from '@/components/CardHeader.vue';
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue';
 import FormField from '@/components/FormField.vue';
@@ -34,7 +34,7 @@ const p = defineProps<{
     activity: any;
     documents: any[];
     canReview?: boolean;
-    recipients: { value: string; label: string }[];
+    recipients: { value: string; label: string; groups: string[] }[];
     applications: { value: string; label: string }[];
     embedded?: boolean;
 }>();
@@ -52,8 +52,26 @@ const user = ref('');
 const application = ref('');
 const sindeNumber = ref('');
 const createOpen = ref(false);
+const formErrors = ref<Record<string, string>>({});
+// Pilihan penerima mengikuti jenis surat agar nama pada surat tidak salah alamat.
+const recipientGroups: Record<string, string[]> = {
+    surat_tugas: ['panitia', 'fasilitator', 'peserta'],
+    surat_undangan: ['peserta', 'fasilitator', 'pimpinan'],
+    sk_panitia: ['panitia'],
+    surat_permohonan_narasumber: ['fasilitator'],
+};
+const isSummons = computed(() => type.value === 'surat_pemanggilan');
+const recipientOptions = computed(() =>
+    p.recipients.filter((item) => item.groups.some((group) => (recipientGroups[type.value] ?? []).includes(group))),
+);
+watch(type, () => {
+    user.value = '';
+    application.value = '';
+    formErrors.value = {};
+});
 const creating = ref(false);
 const resetForm = () => {
+    formErrors.value = {};
     type.value = 'surat_pemanggilan';
     user.value = '';
     application.value = '';
@@ -71,8 +89,8 @@ const create = () => {
     creating.value = true;
     router.post(`/kegiatan/${p.activity.id}/surat`, {
         type: type.value,
-        user_id: user.value,
-        application_id: application.value || null,
+        user_id: isSummons.value ? null : user.value,
+        application_id: isSummons.value ? application.value : null,
         sinde_number: sindeNumber.value || null,
         values: {},
     }, {
@@ -81,6 +99,7 @@ const create = () => {
             resetForm();
             createOpen.value = false;
         },
+        onError: (errors) => (formErrors.value = errors as Record<string, string>),
         onFinish: () => (creating.value = false),
     });
 };
@@ -194,20 +213,20 @@ const canSubmit = (d: any) => d.review_status === 'approved' && !!d.paraf_at;
                         </select>
                     </InputIcon>
                 </FormField>
-                <FormField label="Penerima" for-id="doc-user">
+                <FormField v-if="!isSummons" :label="type === 'sk_panitia' ? 'Salinan untuk' : 'Penerima'" for-id="doc-user" :error="formErrors.user_id" :hint="type === 'sk_panitia' ? 'Seluruh susunan panitia tercantum otomatis.' : undefined">
                     <InputIcon :icon="UserRound">
                         <select id="doc-user" v-model="user" :class="selectClass" required>
                             <option value="" disabled>Pilih penerima</option>
-                            <option v-for="item in p.recipients" :key="item.value" :value="item.value">
+                            <option v-for="item in recipientOptions" :key="item.value" :value="item.value">
                                 {{ item.label }}
                             </option>
                         </select>
                     </InputIcon>
                 </FormField>
-                <FormField label="Aplikasi (opsional)" for-id="doc-application">
+                <FormField v-else label="Peserta yang dipanggil" for-id="doc-application" :error="formErrors.application_id" :hint="p.applications.length ? undefined : 'Belum ada peserta yang ditetapkan.'">
                     <InputIcon :icon="Hash">
-                        <select id="doc-application" v-model="application" :class="selectClass">
-                            <option value="">— Tidak ada —</option>
+                        <select id="doc-application" v-model="application" :class="selectClass" required>
+                            <option value="" disabled>Pilih peserta</option>
                             <option v-for="item in p.applications" :key="item.value" :value="item.value">
                                 {{ item.label }}
                             </option>
@@ -376,7 +395,7 @@ const canSubmit = (d: any) => d.review_status === 'approved' && !!d.paraf_at;
                         type="button"
                         size="sm"
                         :disabled="!canSubmit(detailDoc)"
-                        :title="canSubmit(detailDoc) ? '' : 'Dokumen harus disetujui Operator Persuratan dan diparaf sebelum diajukan TTE.'"
+                        :title="canSubmit(detailDoc) ? '' : 'Dokumen harus disetujui Admin BGTK dan diparaf sebelum diajukan TTE.'"
                         @click="router.post(`/surat/${detailDoc.id}/ajukan-tte`)"
                     >
                         <Send class="size-4" stroke-width="1.75" aria-hidden="true" />

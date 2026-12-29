@@ -6,6 +6,7 @@ import Panel from '@/components/Panel.vue';
 import StatusPill from '@/components/StatusPill.vue';
 import TagChip, { type TagTone } from '@/components/TagChip.vue';
 import { buttonVariants } from '@/components/ui/button';
+import { dateKey } from '@/lib/date';
 
 export type PanitiaActivity = {
     id: number;
@@ -81,7 +82,7 @@ const dateFormat = new Intl.DateTimeFormat('id-ID', {
 
 const fmtDate = (value: string | null | undefined): string => {
     if (!value) return '-';
-    const parsed = new Date(`${value.slice(0, 10)}T00:00:00Z`);
+    const parsed = new Date(`${dateKey(value)}T00:00:00Z`);
     return Number.isNaN(parsed.getTime())
         ? String(value)
         : dateFormat.format(parsed);

@@ -45,6 +45,11 @@ class LearningMaterialPolicy
 
     public function manage(User $user, LearningMaterial $material): bool
     {
+        $activityId = $material->activityClass?->activity_id ?? $material->session?->activity_id;
+        if ($activityId && CommitteeAccess::canManageMaterials($user, $activityId)) {
+            return true;
+        }
+
         if ($material->activity_class_id && CommitteeAccess::isClassFacilitator($user, $material->activity_class_id)) {
             return true;
         }

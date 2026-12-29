@@ -28,6 +28,7 @@ import ProgressBar from '@/components/ProgressBar.vue';
 import StatCard from '@/components/StatCard.vue';
 import StatusPill from '@/components/StatusPill.vue';
 import { useRoleNav } from '@/composables/useRoleNav';
+import { dateKey } from '@/lib/date';
 import { computed } from 'vue';
 
 type AppItem = {
@@ -236,7 +237,7 @@ const roleShortcuts = [
                             <div class="min-w-0">
                                 <p class="font-bold text-ink">{{ app.activity_title }}</p>
                                 <p class="mt-1 text-small text-ink-secondary">
-                                    Moda: {{ app.activity_mode }} · Mulai: {{ app.starts_at ? String(app.starts_at).slice(0, 10) : '-' }}
+                                    Moda: {{ app.activity_mode }} · Mulai: {{ dateKey(app.starts_at) || '-' }}
                                 </p>
                             </div>
                             <StatusPill :status="app.status" />

@@ -35,7 +35,7 @@ import TaskCard from '@/components/TaskCard.vue';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
-import { formatDateTime } from '@/lib/date';
+import { formatDateTime, dateKey } from '@/lib/date';
 import { formatRupiah } from '@/lib/status';
 
 type ActivityRow = {
@@ -117,7 +117,7 @@ const cardTags = (a: ActivityRow) => {
     return tags;
 };
 
-const formatDate = (value: string | null): string => (value ? value.slice(0, 10) : '-');
+const formatDate = (value: string | null): string => dateKey(value) || '-';
 
 const panel = ref<{ key: SectionKey; activity: ActivityRow } | null>(null);
 const panelData = ref<Record<string, any> | null>(null);

@@ -453,7 +453,7 @@ it('hides results before finalization, snapshots immutably, notifies participant
         ->assertRedirect();
 
     // Submit certificates to tte_documents
-    $this->actingAs($ctx['ketua'])
+    $this->actingAs($ctx['anggota'])
         ->post("/kegiatan/{$ctx['activity']->id}/sertifikat/ajukan")
         ->assertRedirect();
 
@@ -464,7 +464,7 @@ it('hides results before finalization, snapshots immutably, notifies participant
     expect(strlen($tte->verification_code))->toBe(40);
 
     // Duplicate certificate submission prevented
-    $this->actingAs($ctx['ketua'])
+    $this->actingAs($ctx['anggota'])
         ->post("/kegiatan/{$ctx['activity']->id}/sertifikat/ajukan")
         ->assertStatus(409);
     expect(TteDocument::where('application_id', $ctx['exactApp']->id)->count())->toBe(1);
@@ -514,13 +514,21 @@ it('handles finance forwarding, status transitions, Excel export, and role/posit
         ->patch("/kegiatan/{$ctx['activity']->id}/status", ['status' => 'completed'])
         ->assertStatus(422);
 
-    // Anggota & Keuangan can view & export, but CANNOT mutate
+    // Anggota can view & export; Keuangan has no access to graduation. Neither can decide.
+    $this->actingAs($ctx['anggota'])->get("/kegiatan/{$ctx['activity']->id}/kelulusan")->assertOk();
+    $this->actingAs($ctx['anggota'])->get("/kegiatan/{$ctx['activity']->id}/kelulusan/export")->assertOk();
+    $this->actingAs($ctx['keuanganCommittee'])->get("/kegiatan/{$ctx['activity']->id}/kelulusan")->assertForbidden();
+    $this->actingAs($ctx['keuanganCommittee'])->get("/kegiatan/{$ctx['activity']->id}/kelulusan/export")->assertForbidden();
+
+    // Certificates: only Anggota may submit, and only after PJ finalizes.
+    $this->actingAs($ctx['anggota'])->post("/kegiatan/{$ctx['activity']->id}/sertifikat/ajukan")->assertStatus(422);
+    foreach ([$ctx['pj'], $ctx['ketua'], $ctx['keuanganCommittee']] as $notIssuer) {
+        $this->actingAs($notIssuer)->post("/kegiatan/{$ctx['activity']->id}/sertifikat/ajukan")->assertForbidden();
+    }
+
     foreach ([$ctx['anggota'], $ctx['keuanganCommittee']] as $readOnlyUser) {
-        $this->actingAs($readOnlyUser)->get("/kegiatan/{$ctx['activity']->id}/kelulusan")->assertOk();
-        $this->actingAs($readOnlyUser)->get("/kegiatan/{$ctx['activity']->id}/kelulusan/export")->assertOk();
         $this->actingAs($readOnlyUser)->post("/kegiatan/{$ctx['activity']->id}/kelulusan/massal")->assertForbidden();
         $this->actingAs($readOnlyUser)->post("/kegiatan/{$ctx['activity']->id}/kelulusan/finalisasi")->assertForbidden();
-        $this->actingAs($readOnlyUser)->post("/kegiatan/{$ctx['activity']->id}/sertifikat/ajukan")->assertForbidden();
         $this->actingAs($readOnlyUser)->post("/kegiatan/{$ctx['activity']->id}/kelulusan/teruskan-keuangan")->assertForbidden();
         $this->actingAs($readOnlyUser)->patch("/kegiatan/{$ctx['activity']->id}/status", ['status' => 'completed'])->assertForbidden();
     }

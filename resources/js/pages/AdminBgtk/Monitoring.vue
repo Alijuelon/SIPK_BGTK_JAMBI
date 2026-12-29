@@ -33,6 +33,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import AttendanceRecap from '@/pages/Attendance/Recap.vue';
 import GraduationIndex from '@/pages/Graduation/Index.vue';
+import { dateKey } from '@/lib/date';
 
 type Summary = {
     id: number;
@@ -178,7 +179,7 @@ const categoryTone = (value: string): TagTone =>
             : 'slate';
 
 const formatDate = (value: string | null): string =>
-    value ? value.slice(0, 10) : '-';
+    dateKey(value) || '-';
 
 const formatAvg = (value: number | null): string =>
     value !== null ? String(value) : '-';

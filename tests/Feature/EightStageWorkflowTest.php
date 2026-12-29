@@ -95,7 +95,7 @@ it('requires fiscal year and MAK on submit and gates pimpinan approval on valida
         'reviewed_at' => now(), 'created_at' => now(), 'updated_at' => now(),
     ]);
 
-    $this->actingAs($keuangan)->post("/kegiatan/{$pending->id}/validasi-anggaran")->assertStatus(422);
+    $this->actingAs($keuangan)->post("/kegiatan/{$pending->id}/validasi-anggaran")->assertSessionHasErrors('budget');
 
     DB::table('budget_lines')->insert([
         'activity_id' => $pending->id,
@@ -108,7 +108,26 @@ it('requires fiscal year and MAK on submit and gates pimpinan approval on valida
         'updated_at' => now(),
     ]);
 
-    $this->actingAs($keuangan)->post("/kegiatan/{$pending->id}/validasi-anggaran")->assertRedirect();
+    // Tanpa tarif untuk wilayah kegiatan, validasi pagu ditolak.
+    $this->actingAs($keuangan)->post("/kegiatan/{$pending->id}/validasi-anggaran")
+        ->assertSessionHasErrors('budget');
+
+    foreach (['uang_harian', 'transport', 'akomodasi'] as $component) {
+        DB::table('tariff_rates')->insert([
+            'component_type' => $component,
+            'region_scope' => $pending->region,
+            'unit' => 'OH',
+            'amount' => 150000,
+            'effective_from' => now()->subYear()->toDateString(),
+            'is_active' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
+    $this->actingAs($keuangan)->post("/kegiatan/{$pending->id}/validasi-anggaran")
+        ->assertSessionHasNoErrors()
+        ->assertRedirect();
 
     $pending->refresh();
     expect($pending->budget_validated_at)->not->toBeNull();
@@ -228,7 +247,7 @@ it('locks the final participant list and blocks participant changes until unlock
         ->post("/panitia/pendaftaran/{$application->id}/mundur", ['reason' => 'Alasan mendesak'])
         ->assertStatus(422);
 
-    $this->actingAs($ketua)
+    $this->actingAs($anggota)
         ->post("/panitia/pendaftaran/{$application->id}/review", ['status' => 'valid'])
         ->assertStatus(422);
 
@@ -247,7 +266,7 @@ it('locks the final participant list and blocks participant changes until unlock
 it('stores validated online meeting links on sessions', function () {
     $this->seed(DatabaseSeeder::class);
 
-    $ketua = User::where('email', 'panitia.ketua@sipk.test')->firstOrFail();
+    $anggota = User::where('email', 'panitia.anggota@sipk.test')->firstOrFail();
     $fasilitator = User::where('email', 'fasilitator.2@sipk.test')->firstOrFail();
     $activity = Activity::where('code', 'KEG-2026-001')->firstOrFail();
 
@@ -275,11 +294,11 @@ it('stores validated online meeting links on sessions', function () {
     ];
 
     // URL tidak valid ditolak.
-    $this->actingAs($fasilitator)
+    $this->actingAs($anggota)
         ->patch("/panitia/jadwal-sesi/{$session->id}", array_merge($payload, ['meeting_url' => 'bukan-url']))
         ->assertSessionHasErrors('meeting_url');
 
-    $this->actingAs($fasilitator)
+    $this->actingAs($anggota)
         ->patch("/panitia/jadwal-sesi/{$session->id}", array_merge($payload, ['meeting_url' => 'https://meet.example.test/abc-defg']))
         ->assertRedirect();
 

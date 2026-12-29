@@ -59,7 +59,7 @@ const emit = defineEmits<{
                                 </DialogTitle>
                                 <DialogDescription
                                     v-if="description"
-                                    class="mt-1 text-body text-ink-muted"
+                                    class="mt-1 whitespace-pre-line text-body text-ink-muted"
                                 >
                                     {{ description }}
                                 </DialogDescription>

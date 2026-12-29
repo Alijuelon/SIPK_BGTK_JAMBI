@@ -12,6 +12,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -72,7 +73,7 @@ it('super admin manages operational accounts and roles while admin bgtk keeps mo
         ])
         ->assertRedirect()
         ->assertSessionMissing('generated_password');
-    expect(\Illuminate\Support\Facades\Hash::check('SandiBaruKustom123!', $operator->fresh()->password))->toBeTrue();
+    expect(Hash::check('SandiBaruKustom123!', $operator->fresh()->password))->toBeTrue();
     expect(DB::table('audit_logs')->where('event', 'admin_account.password_reset')->exists())->toBeTrue();
 
     // Permanent delete succeeds for clean account, blocked for account with activity history
@@ -573,7 +574,7 @@ it('super admin creates admin and operational accounts, filters them, configures
         ])
         ->assertRedirect()
         ->assertSessionMissing('generated_password');
-    expect(\Illuminate\Support\Facades\Hash::check('SandiAdminKustom1234!', $created->fresh()->password))->toBeTrue();
+    expect(Hash::check('SandiAdminKustom1234!', $created->fresh()->password))->toBeTrue();
 
     $deletableAdmin = User::factory()->create(['is_active' => true]);
     $deletableAdmin->roles()->create(['role' => 'admin_bgtk']);
@@ -594,7 +595,7 @@ it('super admin creates admin and operational accounts, filters them, configures
     expect($staff->two_factor_secret)->toBeNull();
     expect($staff->two_factor_confirmed_at)->toBeNull();
     expect($staff->must_change_password)->toBeTrue();
-    expect(\Illuminate\Support\Facades\Hash::check('PulihAksesSandi1234!', $staff->password))->toBeTrue();
+    expect(Hash::check('PulihAksesSandi1234!', $staff->password))->toBeTrue();
     expect(DB::table('audit_logs')->where('event', 'super_admin.account_recovered')->exists())->toBeTrue();
 });
 
@@ -633,6 +634,7 @@ it('attendance review stays view-only for facilitators while panitia validates w
     $fasilitator = rcUser('fasilitator.1@sipk.test');
     $outsider = rcUser('fasilitator.2@sipk.test');
     $ketua = rcUser('panitia.ketua@sipk.test');
+    $anggota = rcUser('panitia.anggota@sipk.test');
     $peserta = rcUser('peserta@sipk.test');
     $record = DB::table('attendance_records')->where('user_id', $peserta->id)->orderBy('id')->firstOrFail();
     $session = DB::table('class_sessions')->where('id', $record->class_session_id)->firstOrFail();
@@ -654,15 +656,20 @@ it('attendance review stays view-only for facilitators while panitia validates w
         'user_id' => $peserta->id, 'status' => 'present', 'reason' => 'Hadir fisik sesuai daftar hadir',
     ])->assertForbidden();
 
-    // Panitia rejects with reason and audit
+    // Ketua hanya memantau presensi (D84)
     $this->actingAs($ketua)->patch('/sesi/'.$session->id.'/presensi/'.$record->id, [
+        'status' => 'rejected', 'reason' => 'Tidak sesuai daftar hadir', 'method' => 'validation',
+    ])->assertForbidden();
+
+    // Anggota panitia rejects with reason and audit
+    $this->actingAs($anggota)->patch('/sesi/'.$session->id.'/presensi/'.$record->id, [
         'status' => 'rejected', 'reason' => 'Tidak sesuai daftar hadir', 'method' => 'validation',
     ])->assertRedirect();
     expect(DB::table('attendance_records')->where('id', $record->id)->value('validation_status'))->toBe('rejected');
     expect(DB::table('attendance_audits')->where('attendance_record_id', $record->id)->exists())->toBeTrue();
 
-    // Panitia manual correction with reason
-    $this->actingAs($ketua)->post('/sesi/'.$session->id.'/presensi/manual', [
+    // Anggota panitia manual correction with reason
+    $this->actingAs($anggota)->post('/sesi/'.$session->id.'/presensi/manual', [
         'user_id' => $peserta->id, 'status' => 'present', 'reason' => 'Hadir fisik sesuai daftar hadir',
     ])->assertRedirect();
     expect(DB::table('attendance_records')->where('id', $record->id)->value('validation_status'))->toBe('validated');

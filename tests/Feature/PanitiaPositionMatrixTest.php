@@ -35,7 +35,7 @@ it('enforces the four panitia positions for participants, learning, attendance, 
     $anggota = panitiaMatrixUser('panitia.anggota@sipk.test');
     $keuangan = panitiaMatrixUser('panitia.keuangan@sipk.test');
 
-    // Peserta: Ketua penuh, Anggota verifikasi berkas, PJ hanya lihat, Keuangan tidak boleh.
+    // Peserta: Anggota verifikasi berkas, Ketua menetapkan, PJ hanya lihat, Keuangan tidak boleh.
     $this->actingAs($keuangan)->get("/panitia/kegiatan/{$activity->id}/pendaftar")->assertForbidden();
     $this->actingAs($pj)->get("/panitia/kegiatan/{$activity->id}/pendaftar")
         ->assertOk()
@@ -45,6 +45,7 @@ it('enforces the four panitia positions for participants, learning, attendance, 
     $this->actingAs($anggota)->get("/panitia/kegiatan/{$activity->id}/pendaftar")
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page->where('isReadOnly', false)->where('canLock', false));
+    $this->actingAs($ketua)->post("/panitia/pendaftaran/{$application->id}/review", ['status' => 'valid'])->assertForbidden();
     $this->actingAs($anggota)->post("/panitia/pendaftaran/{$application->id}/review", ['status' => 'valid'])->assertRedirect();
     $this->actingAs($anggota)->post("/kegiatan/{$activity->id}/kunci-peserta")->assertForbidden();
     $this->actingAs($ketua)->get("/panitia/kegiatan/{$activity->id}/pendaftar")
@@ -58,7 +59,7 @@ it('enforces the four panitia positions for participants, learning, attendance, 
     $this->actingAs($ketua)->post("/kegiatan/{$activity->id}/kunci-peserta")->assertRedirect();
     $this->actingAs($ketua)->post("/kegiatan/{$activity->id}/buka-kunci-peserta", ['reason' => 'Koreksi data'])->assertRedirect();
 
-    // Pembelajaran: panitia hanya memantau; kelas & sesi dikelola fasilitator.
+    // Pembelajaran: kelas & sesi dikelola Anggota; PJ, Ketua, dan fasilitator hanya melihat.
     $facilitator = User::findOrFail($session->facilitator_id);
     $this->actingAs($keuangan)->get("/panitia/kegiatan/{$activity->id}/pembelajaran")->assertForbidden();
     $this->actingAs($keuangan)->post("/panitia/kegiatan/{$activity->id}/kelas", ['name' => 'Kelas Uji'])->assertForbidden();
@@ -68,38 +69,46 @@ it('enforces the four panitia positions for participants, learning, attendance, 
             ->assertInertia(fn (Assert $page) => $page->where('canManage', false));
         $this->actingAs($viewer)->post("/panitia/kegiatan/{$activity->id}/kelas", ['name' => 'Kelas Uji'])->assertForbidden();
     }
-    $this->actingAs($anggota)->post("/panitia/kegiatan/{$activity->id}/kelas", ['name' => 'Kelas Uji'])->assertForbidden();
+    $this->actingAs($anggota)->get("/panitia/kegiatan/{$activity->id}/pembelajaran")
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('canManage', true)->where('canManageMaterials', true));
+    $this->actingAs($anggota)->post("/panitia/kegiatan/{$activity->id}/kelas", ['name' => 'Kelas Uji'])->assertRedirect();
     $this->actingAs($facilitator)->get("/panitia/kegiatan/{$activity->id}/pembelajaran")
         ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->where('canManage', true));
-    $this->actingAs($facilitator)->post("/panitia/kegiatan/{$activity->id}/kelas", ['name' => 'Kelas Fasilitator'])->assertRedirect();
+        ->assertInertia(fn (Assert $page) => $page->where('canManage', false));
+    $this->actingAs($facilitator)->post("/panitia/kegiatan/{$activity->id}/kelas", ['name' => 'Kelas Fasilitator'])->assertForbidden();
 
-    // Presensi & QR: PJ lihat, Ketua & Anggota penuh, Keuangan tidak boleh.
+    // Presensi & QR: Anggota mengelola; PJ & Ketua memantau; Keuangan hanya rekap.
     $this->actingAs($keuangan)->get("/sesi/{$session->id}/qr")->assertForbidden();
     $this->actingAs($keuangan)->get("/sesi/{$session->id}/presensi/review")->assertForbidden();
-    $this->actingAs($keuangan)->get("/kegiatan/{$activity->id}/presensi/rekap")->assertForbidden();
+    $this->actingAs($keuangan)->get("/kegiatan/{$activity->id}/presensi/rekap")
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('canOpenSessions', false));
+    $this->actingAs($keuangan)->get("/kegiatan/{$activity->id}/presensi/rekap/export")->assertOk();
     $this->actingAs($keuangan)->post("/sesi/{$session->id}/presensi/manual", [])->assertForbidden();
     foreach ([$pj, $ketua, $anggota] as $viewer) {
-        $this->actingAs($viewer)->get("/sesi/{$session->id}/qr")->assertOk();
         $this->actingAs($viewer)->get("/kegiatan/{$activity->id}/presensi/rekap")->assertOk();
     }
+    $this->actingAs($anggota)->get("/sesi/{$session->id}/qr")->assertOk();
+    $this->actingAs($pj)->get("/sesi/{$session->id}/qr")->assertForbidden();
+    $this->actingAs($ketua)->get("/sesi/{$session->id}/qr")->assertForbidden();
     $this->actingAs($pj)->get("/sesi/{$session->id}/presensi/review")
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page->where('canValidate', false)->where('canCorrect', false));
     $this->actingAs($pj)->post("/sesi/{$session->id}/presensi/manual", [])->assertForbidden();
     $this->actingAs($ketua)->get("/sesi/{$session->id}/presensi/review")
         ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->where('canValidate', true)->where('canCorrect', true));
+        ->assertInertia(fn (Assert $page) => $page->where('canValidate', false)->where('canCorrect', false));
     $this->actingAs($anggota)->get("/sesi/{$session->id}/presensi/review")
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page->where('canValidate', true)->where('canCorrect', true));
     $this->actingAs($anggota)->get("/kegiatan/{$activity->id}/kelulusan")
         ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->where('permissions.can_submit_certificates', false));
-    $this->actingAs($ketua)->post("/sesi/{$session->id}/presensi/manual", [])->assertSessionHasErrors();
+        ->assertInertia(fn (Assert $page) => $page->where('permissions.can_submit_certificates', true));
+    $this->actingAs($ketua)->post("/sesi/{$session->id}/presensi/manual", [])->assertForbidden();
     $this->actingAs($anggota)->post("/sesi/{$session->id}/presensi/manual", [])->assertSessionHasErrors();
 
-    // Dokumen & operasional: semua posisi boleh lihat; Ketua/Anggota kelola; Keuangan hanya dokumen SPJ; PJ sahkan notula.
+    // Dokumen & operasional: semua posisi boleh lihat; pengelola dan peninjau mengikuti kategori dokumen; PJ sahkan notula.
     $this->actingAs($pj)->get("/kegiatan/{$activity->id}/operasional")
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
@@ -134,6 +143,11 @@ it('enforces the four panitia positions for participants, learning, attendance, 
     $this->actingAs($ketua)->post("/kegiatan/{$activity->id}/dokumen", [
         'category' => 'kak', 'title' => 'KAK Ketua', 'file' => $file(),
     ])->assertRedirect();
+    foreach ([[$ketua, 'dokumentasi'], [$ketua, 'spj'], [$anggota, 'kak'], [$anggota, 'rab'], [$anggota, 'spj']] as [$user, $category]) {
+        $this->actingAs($user)->post("/kegiatan/{$activity->id}/dokumen", [
+            'category' => $category, 'title' => 'Bukan wewenang', 'file' => $file(),
+        ])->assertForbidden();
+    }
     $this->actingAs($anggota)->post("/kegiatan/{$activity->id}/dokumen", [
         'category' => 'dokumentasi', 'title' => 'Dokumentasi Anggota', 'file' => $file(),
     ])->assertRedirect();
@@ -141,9 +155,26 @@ it('enforces the four panitia positions for participants, learning, attendance, 
     $documentId = (int) DB::table('activity_documents')->where('activity_id', $activity->id)->where('title', 'KAK Ketua')->value('id');
     $this->actingAs($anggota)->post("/kegiatan/{$activity->id}/dokumen/{$documentId}/tinjauan", ['review_status' => 'approved'])->assertForbidden();
     $this->actingAs($pj)->post("/kegiatan/{$activity->id}/dokumen/{$documentId}/tinjauan", ['review_status' => 'approved'])->assertRedirect();
-    $this->actingAs($keuangan)->post("/kegiatan/{$activity->id}/dokumen/{$documentId}/tinjauan", ['review_status' => 'approved'])->assertRedirect();
+    foreach ([$ketua, $keuangan] as $notReviewer) {
+        $this->actingAs($notReviewer)->post("/kegiatan/{$activity->id}/dokumen/{$documentId}/tinjauan", ['review_status' => 'approved'])->assertForbidden();
+    }
+    expect(DB::table('activity_documents')->where('id', $documentId)->value('reviewed_by'))->toBe($pj->id);
+
+    // RAB: disusun Ketua, dilihat PJ & Keuangan, tidak tampil untuk Anggota.
+    $rab = ['description' => 'Konsumsi', 'volume' => 10, 'unit_price' => 25000];
+    foreach ([$pj, $anggota, $keuangan] as $notPlanner) {
+        $this->actingAs($notPlanner)->post("/kegiatan/{$activity->id}/rab", $rab)->assertForbidden();
+    }
+    $this->actingAs($ketua)->post("/kegiatan/{$activity->id}/rab", $rab)->assertRedirect();
+    $this->actingAs($keuangan)->get("/panitia/kegiatan/{$activity->id}?menu=rab")
+        ->assertInertia(fn (Assert $page) => $page->where('section.rabTotal', 250000)->has('section.rabItems', 1));
+    $this->actingAs($anggota)->get("/kegiatan/{$activity->id}/operasional")
+        ->assertInertia(fn (Assert $page) => $page->where('canViewRab', false)->has('rabItems', 0));
 
     $this->actingAs($ketua)->post("/kegiatan/{$activity->id}/notula", [
+        'type' => 'notula', 'title' => 'Notula Ketua',
+    ])->assertForbidden();
+    $this->actingAs($anggota)->post("/kegiatan/{$activity->id}/notula", [
         'type' => 'notula', 'title' => 'Notula Uji Matrix',
     ])->assertRedirect();
     $minuteId = (int) DB::table('activity_minutes')->where('activity_id', $activity->id)->where('title', 'Notula Uji Matrix')->value('id');
@@ -207,13 +238,14 @@ it('enforces the four panitia positions for graduation and final report workflow
             ->where('permissions.can_decide', true)
             ->where('permissions.can_finalize', false)
             ->where('permissions.can_reopen', false));
+    $this->actingAs($keuangan)->get("/kegiatan/{$activity->id}/kelulusan")->assertForbidden();
+    $this->actingAs($anggota)->get("/kegiatan/{$activity->id}/kelulusan")
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('permissions.can_decide', false)
+            ->where('permissions.can_finalize', false)
+            ->where('permissions.can_reopen', false));
     foreach ([$anggota, $keuangan] as $readOnly) {
-        $this->actingAs($readOnly)->get("/kegiatan/{$activity->id}/kelulusan")
-            ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page
-                ->where('permissions.can_decide', false)
-                ->where('permissions.can_finalize', false)
-                ->where('permissions.can_reopen', false));
         $this->actingAs($readOnly)->post("/kegiatan/{$activity->id}/kelulusan/massal")->assertForbidden();
         $this->actingAs($readOnly)->post("/kegiatan/{$activity->id}/kelulusan/finalisasi")->assertForbidden();
         $this->actingAs($readOnly)->post("/kegiatan/{$activity->id}/kelulusan/buka-kembali", ['reason' => 'Uji'])->assertForbidden();

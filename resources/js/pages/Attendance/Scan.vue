@@ -9,6 +9,7 @@ import PageHeader from '@/components/PageHeader.vue';
 import Panel from '@/components/Panel.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { dateTimeKey } from '@/lib/date';
 
 const props = defineProps<{ sessions: any[] }>();
 
@@ -165,7 +166,7 @@ onBeforeUnmount(stopCamera);
                             >
                                 <option v-if="!sessions.length" value="">Belum ada sesi</option>
                                 <option v-for="s in sessions" :key="s.id" :value="s.id">
-                                    {{ s.title }} · {{ String(s.starts_at ?? '').slice(0, 16).replace('T', ' ') }}
+                                    {{ s.title }} · {{ dateTimeKey(s.starts_at) }}
                                 </option>
                             </select>
                         </InputIcon>

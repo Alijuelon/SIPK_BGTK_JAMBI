@@ -6,6 +6,7 @@ use App\Models\IntegrationSetting;
 use App\Models\User;
 use App\Services\SystemSettingService;
 use App\Support\AuditActionLabel;
+use App\Support\OfficeIdentity;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -163,6 +164,35 @@ class SuperAdminController extends Controller
         ]);
 
         return back()->with('status', 'Kebijakan keamanan disimpan.');
+    }
+
+    public function office(): Response
+    {
+        return Inertia::render('SuperAdmin/Office', [
+            'office' => OfficeIdentity::all(),
+            'labels' => collect(OfficeIdentity::FIELDS)->map(fn (array $field) => $field[0]),
+        ]);
+    }
+
+    public function updateOffice(Request $r): RedirectResponse
+    {
+        $rules = collect(OfficeIdentity::FIELDS)->map(fn (array $field, string $key) => [
+            in_array($key, ['province', 'city'], true) ? 'required' : 'nullable',
+            'string',
+            'max:'.$field[1],
+            ...(str_ends_with($key, '_nip') ? ['regex:/^[0-9 ]+$/'] : []),
+        ])->all();
+        $v = $r->validate($rules, ['*.regex' => 'NIP hanya boleh berisi angka.'], collect(OfficeIdentity::FIELDS)->map(fn (array $field) => $field[0])->all());
+
+        $before = OfficeIdentity::all();
+        foreach (array_keys(OfficeIdentity::FIELDS) as $key) {
+            SystemSettingService::set('bgtk_'.$key, trim((string) ($v[$key] ?? '')));
+        }
+        $this->logAudit($r->user(), 'super_admin.office_updated', [], $before, OfficeIdentity::all());
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Identitas balai disimpan. Surat dan dokumen baru memakai data ini.']);
+
+        return back();
     }
 
     public function audit(Request $r): Response

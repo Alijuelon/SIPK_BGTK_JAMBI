@@ -26,7 +26,7 @@ import StatusPill from '@/components/StatusPill.vue';
 import TagChip from '@/components/TagChip.vue';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { formatDateTime } from '@/lib/date';
+import { formatDateTime, dateKey } from '@/lib/date';
 import { formatStatusLabel } from '@/lib/status';
 import type { PanitiaActivity } from '@/components/PanitiaActivityCard.vue';
 
@@ -92,7 +92,7 @@ const dateFormat = new Intl.DateTimeFormat('id-ID', {
 
 const fmtDate = (value: string | null | undefined): string => {
     if (!value) return '-';
-    const parsed = new Date(`${value.slice(0, 10)}T00:00:00Z`);
+    const parsed = new Date(`${dateKey(value)}T00:00:00Z`);
     return Number.isNaN(parsed.getTime()) ? String(value) : dateFormat.format(parsed);
 };
 

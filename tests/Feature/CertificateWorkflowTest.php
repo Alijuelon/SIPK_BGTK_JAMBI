@@ -48,6 +48,8 @@ function certScenario(): array
         'created_at' => now(),
         'updated_at' => now(),
     ]);
+    $anggota = certMakeUser('panitia');
+    $activity->committees()->create(['user_id' => $anggota->id, 'position' => 'anggota']);
 
     $app->update(['status' => 'passed']);
     GraduationResult::updateOrCreate(['application_id' => $app->id], [
@@ -72,7 +74,7 @@ function certScenario(): array
         'graduation_finalized_by' => $ketua->id,
     ]);
 
-    return compact('admin', 'ketua', 'pj', 'pimpinan', 'peserta', 'activity', 'app');
+    return compact('admin', 'ketua', 'anggota', 'pj', 'pimpinan', 'peserta', 'activity', 'app');
 }
 
 it('queues certificate PDF rendering, allows preview and regeneration, and locks signed documents', function () {
@@ -88,7 +90,7 @@ it('queues certificate PDF rendering, allows preview and regeneration, and locks
         'submitted_at' => now()->subDays(2),
     ]);
 
-    $this->actingAs($ctx['ketua'])
+    $this->actingAs($ctx['anggota'])
         ->post("/kegiatan/{$ctx['activity']->id}/sertifikat/ajukan")
         ->assertRedirect();
 
@@ -111,7 +113,7 @@ it('queues certificate PDF rendering, allows preview and regeneration, and locks
     $this->actingAs($ctx['peserta'])->get("/sertifikat/{$doc->id}/pratinjau")->assertForbidden();
 
     // Regenerate while pending re-queues the job and logs audit
-    $this->actingAs($ctx['ketua'])
+    $this->actingAs($ctx['anggota'])
         ->post("/kegiatan/{$ctx['activity']->id}/sertifikat/{$doc->id}/buat-ulang")
         ->assertRedirect();
     expect(DB::table('tte_documents')->where('id', $doc->id)->value('render_status'))->toBe('queued');
@@ -128,7 +130,7 @@ it('queues certificate PDF rendering, allows preview and regeneration, and locks
 
     // Once signed, regeneration is rejected and PJ cannot reopen graduation
     DB::table('tte_documents')->where('id', $doc->id)->update(['tte_status' => 'signed', 'signed_at' => now(), 'signed_by' => $ctx['pimpinan']->id]);
-    $this->actingAs($ctx['ketua'])
+    $this->actingAs($ctx['anggota'])
         ->post("/kegiatan/{$ctx['activity']->id}/sertifikat/{$doc->id}/buat-ulang")
         ->assertStatus(409);
     $this->actingAs($ctx['pj'])
@@ -169,7 +171,7 @@ it('signs certificate batches with partial failure, never stores passphrase, and
         'submitted_at' => now()->subDays(2),
     ]);
 
-    $this->actingAs($ctx['ketua'])
+    $this->actingAs($ctx['anggota'])
         ->post("/kegiatan/{$ctx['activity']->id}/sertifikat/ajukan")
         ->assertRedirect();
 
@@ -307,7 +309,7 @@ it('accepts manual TTE zip with nested folders and only signs pending documents'
     Storage::fake('private');
     $ctx = certScenario();
 
-    $this->actingAs($ctx['ketua'])
+    $this->actingAs($ctx['anggota'])
         ->post("/kegiatan/{$ctx['activity']->id}/sertifikat/ajukan")
         ->assertRedirect();
     $doc = DB::table('tte_documents')->where('application_id', $ctx['app']->id)->where('doc_type', 'sertifikat')->firstOrFail();

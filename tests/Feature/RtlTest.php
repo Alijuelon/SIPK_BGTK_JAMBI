@@ -545,7 +545,7 @@ it('provides panitia compliance monitoring, filters, Excel export, and pimpinan 
         ->assertInertia(fn (Assert $page) => $page
             ->has('rows', 1)
             ->where('rows.0.id', $r2->id)
-            ->where('rows.0.submitted_at', fn ($value) => is_string($value) && str_ends_with($value, '+00:00')));
+            ->where('rows.0.submitted_at', fn ($value) => is_string($value) && str_ends_with($value, '+07:00')));
 
     $this->actingAs($ctx['panitia'])
         ->get("/panitia/kegiatan/{$activity->id}/rtl?search=Sudah%20Dinilai")

@@ -21,7 +21,11 @@ class FacilitatorController extends Controller
 {
     private function allowed(ClassSession $session): void
     {
-        abort_unless(CommitteeAccess::isSessionFacilitator(auth()->user(), $session), 403);
+        abort_unless(
+            CommitteeAccess::isSessionFacilitator(auth()->user(), $session)
+                || CommitteeAccess::canManageMaterials(auth()->user(), $session->activity_id),
+            403,
+        );
     }
 
     public function paymentProfile(): Response
@@ -166,6 +170,7 @@ class FacilitatorController extends Controller
             'session' => $session->only(['id', 'activity_id', 'activity_class_id', 'title']),
             'materials' => $materials,
             'readOnly' => $this->sessionIsReadOnly($session),
+            'workspace' => request()->is('panitia/*') ? 'panitia' : 'fasilitator',
             'config' => [
                 'allowed_mimes' => config('learning.materials.allowed_mimes', ['pdf', 'ppt', 'pptx', 'doc', 'docx']),
                 'max_size_kb' => config('learning.materials.max_size_kb', 20480),

@@ -11,11 +11,14 @@ use App\Services\TteSigningService;
 use App\Support\CommitteeAccess;
 use App\Support\ParticipantStatus;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
@@ -52,7 +55,7 @@ class OfficialDocumentController extends Controller
         return in_array(CommitteeAccess::position($user, (int) $doc->activity_id), ['ketua', 'pj'], true);
     }
 
-    public function index(Request $request, Activity $activity): Response|\Illuminate\Http\JsonResponse
+    public function index(Request $request, Activity $activity): Response|JsonResponse
     {
         $this->committee($activity);
 
@@ -95,38 +98,12 @@ class OfficialDocumentController extends Controller
             ->select('tte_documents.*', 'users.name as recipient_name')
             ->get();
 
-        $recipients = DB::table('users')
-            ->where(function ($query) use ($activity) {
-                $query->whereExists(function ($sub) use ($activity) {
-                    $sub->selectRaw('1')->from('activity_committees')
-                        ->whereColumn('activity_committees.user_id', 'users.id')
-                        ->where('activity_committees.activity_id', $activity->id);
-                })->orWhereExists(function ($sub) use ($activity) {
-                    $sub->selectRaw('1')->from('applications')
-                        ->whereColumn('applications.user_id', 'users.id')
-                        ->where('applications.activity_id', $activity->id);
-                })->orWhereExists(function ($sub) use ($activity) {
-                    $sub->selectRaw('1')->from('class_sessions')
-                        ->whereColumn('class_sessions.facilitator_id', 'users.id')
-                        ->where('class_sessions.activity_id', $activity->id);
-                })->orWhereExists(function ($sub) {
-                    $sub->selectRaw('1')->from('user_roles')
-                        ->whereColumn('user_roles.user_id', 'users.id')
-                        ->whereIn('user_roles.role', ['pimpinan', 'admin_bgtk']);
-                });
-            })
-            ->orderBy('name')
-            ->get(['id', 'name', 'email'])
-            ->map(fn ($user) => [
-                'value' => (string) $user->id,
-                'label' => $user->name.' ('.$user->email.')',
-            ])
-            ->values()
-            ->all();
+        $recipients = $this->recipients($activity);
 
         $applications = DB::table('applications')
             ->join('users', 'users.id', '=', 'applications.user_id')
             ->where('applications.activity_id', $activity->id)
+            ->whereIn('applications.status', ['selected', 'confirmed', 'active_participant', 'passed'])
             ->orderBy('users.name')
             ->get(['applications.id', 'applications.status', 'users.name'])
             ->map(fn ($row) => [
@@ -145,13 +122,40 @@ class OfficialDocumentController extends Controller
         ];
     }
 
+    /**
+     * Calon penerima surat beserta kelompoknya, agar pilihan sesuai jenis surat.
+     *
+     * @return list<array{value: string, label: string, groups: list<string>}>
+     */
+    private function recipients(Activity $activity): array
+    {
+        $groups = [
+            'panitia' => DB::table('activity_committees')->where('activity_id', $activity->id)->pluck('user_id'),
+            'peserta' => DB::table('applications')->where('activity_id', $activity->id)->whereNotIn('status', ['draft', 'rejected', 'withdrawn'])->pluck('user_id'),
+            'fasilitator' => DB::table('user_roles')->where('role', 'fasilitator')->pluck('user_id')
+                ->merge(DB::table('class_sessions')->where('activity_id', $activity->id)->whereNotNull('facilitator_id')->pluck('facilitator_id')),
+            'pimpinan' => DB::table('user_roles')->whereIn('role', ['pimpinan', 'admin_bgtk'])->pluck('user_id'),
+        ];
+
+        return DB::table('users')
+            ->whereIn('id', collect($groups)->flatten()->unique()->values())
+            ->orderBy('name')
+            ->get(['id', 'name', 'email'])
+            ->map(fn ($user) => [
+                'value' => (string) $user->id,
+                'label' => $user->name.' ('.$user->email.')',
+                'groups' => array_keys(array_filter($groups, fn ($ids) => $ids->contains($user->id))),
+            ])
+            ->all();
+    }
+
     public function create(Request $request, Activity $activity, OfficialDocumentService $service): RedirectResponse
     {
         $this->committee($activity);
         $v = $request->validate([
             'type' => 'required|in:surat_pemanggilan,surat_tugas,surat_undangan,sk_panitia,surat_permohonan_narasumber',
-            'user_id' => 'required|exists:users,id',
-            'application_id' => 'nullable|exists:applications,id',
+            'user_id' => 'required_unless:type,surat_pemanggilan|nullable|exists:users,id',
+            'application_id' => 'required_if:type,surat_pemanggilan|nullable|exists:applications,id',
             'values' => 'nullable|array',
             'sinde_number' => 'nullable|string|max:255',
         ]);
@@ -160,7 +164,21 @@ class OfficialDocumentController extends Controller
             $values['sinde_number'] = $v['sinde_number'];
         }
 
-        return back()->with('document', $service->create($activity, $v['type'], $v['user_id'], $values, $v['application_id'] ?? null));
+        $applicationId = isset($v['application_id']) ? (int) $v['application_id'] : null;
+        $userId = (string) ($v['user_id'] ?? '');
+        if ($v['type'] !== 'surat_pemanggilan') {
+            $recipient = collect($this->recipients($activity))->firstWhere('value', $userId);
+            if ($recipient === null || ($v['type'] === 'surat_permohonan_narasumber' && ! in_array('fasilitator', $recipient['groups'], true))) {
+                throw ValidationException::withMessages(['user_id' => $v['type'] === 'surat_permohonan_narasumber'
+                    ? 'Surat permohonan narasumber hanya dapat ditujukan kepada fasilitator.'
+                    : 'Penerima harus terkait dengan kegiatan ini.']);
+            }
+        }
+
+        $document = $service->create($activity, $v['type'], $userId, $values, $applicationId);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Draf surat dibuat dengan nomor '.data_get($document, 'document_number').'.']);
+
+        return back()->with('document', $document);
     }
 
     public function submit(Request $request, int $document): RedirectResponse
@@ -627,6 +645,7 @@ class OfficialDocumentController extends Controller
             $applicationId = $request->integer('application');
             $profile = null;
             $user = null;
+            $financial = null;
             if ($applicationId) {
                 $app = DB::table('applications')->where('id', $applicationId)->where('activity_id', $activity->id)->first();
                 abort_if(! $app, 404);
@@ -634,17 +653,20 @@ class OfficialDocumentController extends Controller
                 $user = DB::table('users')->where('id', $app->user_id)->first();
                 $financial = DB::table('financial_profiles')->where('user_id', $app->user_id)->first();
             }
+            $gtk = $user ? DB::table('gtk_profiles')->leftJoin('schools', 'schools.id', '=', 'gtk_profiles.school_id')->where('gtk_profiles.user_id', $user->id)->select('gtk_profiles.*', 'schools.name as school_name')->first() : null;
             $rows = [
                 'Nama Lengkap' => $user?->name ?? $profile?->name ?? '',
-                'NIK (masked)' => $profile?->nik_hash ? substr((string) $profile->nik_hash, 0, 8).'***' : '-',
-                'Status ASN' => $profile?->asn_status ?? '-',
-                'Pangkat/Golongan' => $profile?->grade ?? '-',
-                'Instansi/Sekolah' => $profile?->school ?? '-',
-                'Jenjang' => $profile?->level ?? '-',
-                'Wilayah' => $profile?->region ?? '-',
+                'NIP' => $gtk?->nip ?: '-',
+                'NIK (masked)' => $this->maskedNik(data_get($profile, 'nik_encrypted') ?? data_get($gtk, 'nik_encrypted')),
+                'Status Kepegawaian' => $profile?->asn_status ?: ($gtk?->employment_status ?: '-'),
+                'Pangkat/Golongan' => $profile?->grade ?: ($gtk?->rank_grade ?: '-'),
+                'Jabatan' => $gtk?->position ?: '-',
+                'Instansi/Sekolah' => $profile?->school ?: ($gtk?->school_name ?: '-'),
+                'Jenjang' => $profile?->level ?: '-',
+                'Wilayah' => $profile?->region ?: '-',
                 'Rekening (masked)' => $financial?->account_number_masked ?? $profile?->account_masked ?? '-',
                 'NPWP (masked)' => $financial?->npwp_masked ?? $profile?->tax_id_masked ?? '-',
-                'Status Verifikasi Profil' => $financial?->verification_status ?? '-',
+                'Status Verifikasi Profil' => ['valid' => 'Valid', 'unverified' => 'Belum diverifikasi', 'needs_revision' => 'Perlu revisi'][$financial?->verification_status ?? 'unverified'] ?? $financial->verification_status,
             ];
             $body = '';
             foreach ($rows as $label => $value) {
@@ -689,5 +711,19 @@ class OfficialDocumentController extends Controller
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'inline; filename="'.$type.'-'.$activity->id.'.pdf"',
         ]);
+    }
+
+    private function maskedNik(?string $encrypted): string
+    {
+        if (! $encrypted) {
+            return '-';
+        }
+        try {
+            $nik = Crypt::decryptString($encrypted);
+        } catch (DecryptException) {
+            return '-';
+        }
+
+        return str_repeat('*', max(0, strlen($nik) - 4)).substr($nik, -4);
     }
 }

@@ -21,6 +21,7 @@ const props = defineProps<{
     activity: any;
     classes: any[];
     formulaNote: string;
+    canOpenSessions?: boolean;
     embedded?: boolean;
 }>();
 
@@ -41,12 +42,14 @@ const filtered = computed(() => {
         .filter((c) => String(c.name ?? '').toLowerCase().includes(q) || c.participants.length);
 });
 
-const recapColumns: DataTableColumn[] = [
+const recapColumns = computed<DataTableColumn[]>(() => [
     { key: 'class_name', label: 'Kelas' },
     { key: 'name', label: 'Peserta' },
     { key: 'attendance_pct', label: 'Kehadiran', align: 'right' },
-    { key: 'sessions', label: 'Sesi', sortable: false },
-];
+    ...(props.canOpenSessions === false
+        ? []
+        : [{ key: 'sessions', label: 'Sesi', sortable: false }]),
+]);
 const recapRows = computed<DataTableRow[]>(() =>
     filtered.value.flatMap((item) => (item.participants ?? []).map((person: any) => ({
         id: `${item.id}-${person.user_id}`,

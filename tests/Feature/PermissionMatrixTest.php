@@ -63,7 +63,14 @@ it('enforces the permission matrix for persuratan, arsip, and final report', fun
             'type' => 'surat_permohonan_narasumber',
             'user_id' => $peserta->id,
         ])
-        ->assertRedirect();
+        ->assertSessionHasErrors('user_id');
+    $this->actingAs($ketua)
+        ->post("/kegiatan/{$activity->id}/surat", [
+            'type' => 'surat_permohonan_narasumber',
+            'user_id' => matrixRoleUser('fasilitator')->id,
+        ])
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
     $doc = DB::table('tte_documents')->where('activity_id', $activity->id)->latest('id')->firstOrFail();
     expect($doc->doc_type)->toBe('surat_permohonan_narasumber');
 
@@ -200,7 +207,7 @@ it('enforces the permission matrix for payment proof and archive verification', 
         ->post("/kegiatan/{$activity->id}/keuangan/nominatif/{$list->id}/bukti-bayar", ['payment_reference' => 'SP2D-001'])
         ->assertForbidden();
     $this->actingAs($keuangan)
-        ->post("/kegiatan/{$activity->id}/keuangan/nominatif/{$list->id}/bukti-bayar", ['payment_reference' => 'SP2D-001'])
+        ->post("/kegiatan/{$activity->id}/keuangan/nominatif/{$list->id}/bukti-bayar", ['payment_reference' => 'SP2D-001', 'transfer_date' => now()->toDateString()])
         ->assertRedirect();
     expect(DB::table('nominative_lists')->where('id', $list->id)->value('payment_reference'))->toBe('SP2D-001');
 

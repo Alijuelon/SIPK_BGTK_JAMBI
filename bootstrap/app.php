@@ -60,6 +60,14 @@ return Application::configure(basePath: dirname(__DIR__))
             ];
             $status = array_key_exists($status, $messages) ? $status : 500;
 
+            // Aksi yang ditolak dari halaman aplikasi tampil sebagai pop up, bukan halaman error.
+            if ($request->hasHeader('X-Inertia') && ! $request->isMethodSafe() && in_array($status, [403, 409, 422], true)) {
+                $message = $exception->getMessage() ?: $messages[$status];
+                Inertia::flash('alert', ['title' => $status === 403 ? 'Akses ditolak' : 'Aksi belum dapat diproses', 'message' => $message]);
+
+                return redirect()->back(303)->withErrors(['action' => $message]);
+            }
+
             return Inertia::render('Error', ['status' => $status, 'message' => $messages[$status]])->toResponse($request)->setStatusCode($status);
         });
     })->create();

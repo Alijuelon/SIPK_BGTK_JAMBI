@@ -134,6 +134,8 @@ Route::middleware(['auth', 'active', '2fa.required', 'role:super_admin'])->prefi
     Route::patch('/master/{table}/{id}/disable', [MasterDataController::class, 'disable'])->name('master.disable');
     Route::delete('/master/{table}/{id}', [MasterDataController::class, 'destroy'])->name('master.destroy');
     Route::post('/users/{user}/recover', [SuperAdminController::class, 'recover'])->name('users.recover');
+    Route::get('/identitas-balai', [SuperAdminController::class, 'office'])->name('office');
+    Route::post('/identitas-balai', [SuperAdminController::class, 'updateOffice'])->name('office.update');
     Route::get('/security', [SuperAdminController::class, 'security'])->name('security');
     Route::post('/security', [SuperAdminController::class, 'updateSecurity'])->name('security.update');
     Route::get('/integrations', [SuperAdminController::class, 'integrations'])->name('integrations');
@@ -326,6 +328,7 @@ Route::middleware(['auth', 'active'])->group(function () {
 Route::middleware(['auth', 'active', 'role:panitia'])->prefix('panitia')->group(function () {
     Route::get('/', [RoleDashboardController::class, 'panitia'])->name('panitia.dashboard');
     Route::get('/kegiatan', [RoleDashboardController::class, 'panitiaKegiatan']);
+    Route::post('/kegiatan/{activity}/data-dummy', [PanitiaActivityController::class, 'fillDummy']);
     Route::get('/kegiatan/{activity}', [PanitiaActivityController::class, 'show']);
     Route::get('/riwayat', [RoleDashboardController::class, 'panitiaRiwayat']);
     Route::get('/riwayat/{activity}/pdf', [RoleDashboardController::class, 'panitiaRiwayatPdf']);
@@ -347,6 +350,11 @@ Route::middleware(['auth', 'active', 'role:panitia'])->prefix('panitia')->group(
     Route::post('/pendaftaran/{application}/mundur', [ParticipantController::class, 'managerWithdraw']);
     Route::post('/kegiatan/{activity}/usulan-seleksi', [ParticipantController::class, 'proposeSelection']);
     Route::post('/kegiatan/{activity}/ganti-peserta', [ParticipantController::class, 'replaceParticipant']);
+    Route::get('/sesi/{session}/materi', [FacilitatorController::class, 'materials']);
+    Route::post('/sesi/{session}/materi', [FacilitatorController::class, 'upload']);
+    Route::patch('/sesi/{session}/materi/{material}', [FacilitatorController::class, 'replaceMaterial']);
+    Route::delete('/sesi/{session}/materi/{material}', [FacilitatorController::class, 'destroyMaterial']);
+    Route::get('/sesi/{session}/materi/{material}', [FacilitatorController::class, 'material']);
     Route::get('/kegiatan/{activity}/rtl', [RtlMonitoringController::class, 'index']);
     Route::patch('/kegiatan/{activity}/rtl/tenggat', [RtlMonitoringController::class, 'updateDueDate']);
     Route::get('/kegiatan/{activity}/rtl/export', [RtlMonitoringController::class, 'export']);

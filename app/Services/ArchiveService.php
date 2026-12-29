@@ -4,7 +4,12 @@ namespace App\Services;
 
 use App\Models\Activity;
 use App\Models\ArchiveBundle;
+use App\Support\DocumentLabel;
+use App\Support\OfficeIdentity;
+use App\Support\PanitiaPosition;
+use App\Support\ParticipantStatus;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -35,7 +40,7 @@ class ArchiveService
             ->get()
             ->map(fn ($member) => [
                 'name' => (string) $member->name,
-                'position' => (string) $member->position,
+                'position' => PanitiaPosition::label((string) $member->position),
             ]);
 
         $sessions = DB::table('class_sessions')
@@ -54,12 +59,12 @@ class ArchiveService
 
         $rowsParticipant = '';
         foreach ($appCounts as $status => $total) {
-            $rowsParticipant .= '<tr><td>'.e((string) $status).'</td><td>'.e((string) $total).'</td></tr>';
+            $rowsParticipant .= '<tr><td>'.e(DocumentLabel::of(ParticipantStatus::LABELS, (string) $status)).'</td><td>'.e((string) $total).'</td></tr>';
         }
 
         $rowsSession = '';
         foreach ($sessions as $session) {
-            $rowsSession .= '<tr><td>'.e((string) $session->title).'</td><td>'.e((string) $session->starts_at).'</td><td>'.e((string) $session->total_jp).' JP</td><td>'.e((string) ($session->meeting_url ?: '-')).'</td></tr>';
+            $rowsSession .= '<tr><td>'.e((string) $session->title).'</td><td>'.e($this->sessionTime($session->starts_at, $session->ends_at)).'</td><td>'.e((string) $session->total_jp).' JP</td><td>'.e((string) ($session->meeting_url ?: '-')).'</td></tr>';
         }
 
         $rowsBudget = '';
@@ -69,7 +74,7 @@ class ArchiveService
 
         $rowsDocs = '';
         foreach ($documents as $doc) {
-            $rowsDocs .= '<tr><td>'.e((string) $doc->doc_type).'</td><td>'.e((string) $doc->document_number).'</td><td>'.e((string) ($doc->sinde_number ?: '-')).'</td><td>'.e((string) $doc->tte_status).'</td></tr>';
+            $rowsDocs .= '<tr><td>'.e(DocumentLabel::of(DocumentLabel::LETTER_TYPES, (string) $doc->doc_type)).'</td><td>'.e((string) $doc->document_number).'</td><td>'.e((string) ($doc->sinde_number ?: '-')).'</td><td>'.e(DocumentLabel::of(DocumentLabel::TTE_STATUSES, (string) $doc->tte_status)).'</td></tr>';
         }
 
         $sinde = e((string) ($activity->sinde_reference ?: '-'));
@@ -77,14 +82,16 @@ class ArchiveService
         $code = e((string) $activity->code);
         $fiscal = e((string) ($activity->fiscal_year ?: '-'));
         $mak = e((string) ($activity->mak_code ?: '-'));
-        $period = e($activity->starts_at->format('d-m-Y').' s.d. '.$activity->ends_at->format('d-m-Y'));
+        $period = e($activity->starts_at->translatedFormat('d F Y').' s.d. '.$activity->ends_at->translatedFormat('d F Y'));
         $passed = (int) ($graduation['passed'] ?? 0);
         $failed = (int) ($graduation['failed'] ?? 0);
         $claimTotal = (float) $claims->sum('net_amount');
         $claimCount = $claims->count();
         $nomTotal = $nominative ? (float) $nominative->total_net : 0;
-        $nomStatus = $nominative ? (string) $nominative->status : 'belum dibuat';
-        $generated = now()->format('d-m-Y H:i');
+        $nomStatus = $nominative ? DocumentLabel::of(DocumentLabel::NOMINATIVE_STATUSES, (string) $nominative->status) : 'belum dibuat';
+        $generated = now()->translatedFormat('d F Y H:i');
+        $office = e(OfficeIdentity::name());
+        $location = e((string) ($activity->location ?: '-'));
         $committeeRows = $this->committeeRows($committee);
         $rupiahClaim = $this->rupiah($claimTotal);
         $rupiahNom = $this->rupiah($nomTotal);
@@ -102,7 +109,7 @@ th { background: #EFF6FF; }
 .meta td { border: none; padding: 2px 4px; }
 </style></head><body>
 <h1>LAPORAN AKHIR PELAKSANAAN KEGIATAN</h1>
-<p>Balai Guru dan Tenaga Kependidikan (BGTK)</p>
+<p>{$office}</p>
 <table class="meta">
 <tr><td>Kegiatan</td><td>: {$title}</td></tr>
 <tr><td>Kode</td><td>: {$code}</td></tr>
@@ -110,6 +117,7 @@ th { background: #EFF6FF; }
 <tr><td>Kode MAK</td><td>: {$mak}</td></tr>
 <tr><td>Referensi SINDE</td><td>: {$sinde}</td></tr>
 <tr><td>Periode</td><td>: {$period}</td></tr>
+<tr><td>Tempat</td><td>: {$location}</td></tr>
 </table>
 
 <h2>Susunan Panitia</h2>
@@ -149,6 +157,24 @@ HTML;
         return $rows === '' ? '<tr><td colspan="2">Belum ada panitia.</td></tr>' : $rows;
     }
 
+    private function sessionTime(?string $start, ?string $end): string
+    {
+        return $start
+            ? Carbon::parse($start)->translatedFormat('d F Y H:i').($end ? ' - '.Carbon::parse($end)->format('H:i') : '')
+            : '-';
+    }
+
+    /** Laporan buatan sistem dapat disusun ulang; laporan unggahan tidak. */
+    public function isGenerated(Activity $activity): bool
+    {
+        return $activity->final_report_path === $this->generatedPath($activity);
+    }
+
+    private function generatedPath(Activity $activity): string
+    {
+        return 'archives/'.$activity->id.'/laporan-akhir-'.$activity->id.'.pdf';
+    }
+
     private function rupiah(float $amount): string
     {
         return number_format($amount, 2, ',', '.');
@@ -157,7 +183,7 @@ HTML;
     public function generateFinalReport(Activity $activity): string
     {
         $pdf = Pdf::loadHTML($this->finalReportHtml($activity))->output();
-        $path = 'archives/'.$activity->id.'/laporan-akhir-'.$activity->id.'.pdf';
+        $path = $this->generatedPath($activity);
         Storage::disk('private')->put($path, $pdf);
 
         DB::table('activities')->where('id', $activity->id)->update([

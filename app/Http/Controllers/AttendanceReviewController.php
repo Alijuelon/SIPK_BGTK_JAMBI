@@ -230,12 +230,12 @@ class AttendanceReviewController extends Controller
         $user = auth()->user();
         abort_unless(
             $user->hasRole('admin_bgtk')
-            || CommitteeAccess::canViewAttendance($user, $activity->id)
+            || CommitteeAccess::canViewAttendanceRecap($user, $activity->id)
             || CommitteeAccess::isActivityFacilitator($user, $activity->id),
             403,
         );
 
-        $isCommitteeOrAdmin = $user->hasRole('admin_bgtk') || CommitteeAccess::canViewAttendance($user, $activity->id);
+        $isCommitteeOrAdmin = $user->hasRole('admin_bgtk') || CommitteeAccess::canViewAttendanceRecap($user, $activity->id);
         $allowedClassIds = $isCommitteeOrAdmin ? null : CommitteeAccess::facilitatorClassIds($user, $activity->id);
 
         $classes = ActivityClass::where('activity_id', $activity->id)
@@ -287,12 +287,12 @@ class AttendanceReviewController extends Controller
         $user = auth()->user();
         abort_unless(
             $user->hasRole('admin_bgtk')
-            || CommitteeAccess::canViewAttendance($user, $activity->id)
+            || CommitteeAccess::canViewAttendanceRecap($user, $activity->id)
             || CommitteeAccess::isActivityFacilitator($user, $activity->id),
             403,
         );
 
-        $isCommitteeOrAdmin = $user->hasRole('admin_bgtk') || CommitteeAccess::canViewAttendance($user, $activity->id);
+        $isCommitteeOrAdmin = $user->hasRole('admin_bgtk') || CommitteeAccess::canViewAttendanceRecap($user, $activity->id);
         $allowedClassIds = $isCommitteeOrAdmin ? null : CommitteeAccess::facilitatorClassIds($user, $activity->id);
 
         $classes = ActivityClass::where('activity_id', $activity->id)
@@ -324,6 +324,9 @@ class AttendanceReviewController extends Controller
         return [
             'activity' => $activity->only(['id', 'title']),
             'classes' => $classes,
+            'canOpenSessions' => $user->hasRole('admin_bgtk')
+                || CommitteeAccess::canViewAttendance($user, $activity->id)
+                || CommitteeAccess::isActivityFacilitator($user, $activity->id),
             'formulaNote' => 'Asumsi: persentase kehadiran = total JP sesi berstatus validated dibagi total JP seluruh sesi kelas.',
         ];
     }

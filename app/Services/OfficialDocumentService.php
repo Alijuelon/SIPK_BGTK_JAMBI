@@ -6,6 +6,8 @@ use App\Jobs\RenderDocumentPdf;
 use App\Models\Activity;
 use App\Models\Application;
 use App\Models\TteDocument;
+use App\Support\OfficeIdentity;
+use App\Support\PanitiaPosition;
 use BaconQrCode\Renderer\GDLibRenderer;
 use BaconQrCode\Writer;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -16,11 +18,26 @@ use Illuminate\Support\Str;
 
 class OfficialDocumentService
 {
+    /** SHA-256 template bawaan lama yang boleh diganti otomatis (belum diubah admin). */
+    private const SUPERSEDED_TEMPLATES = [
+        '012ff33cb2a5342e4a662b5e147e5ed9c13ce371a66ef76b3dadcb5e99370ffd',
+        'c8f6b3fa07aadda9ba73b9edbd0d23a7ab7b7e65889c2d322abb5e51cf5690eb',
+        '4b1f05a58492bd0728dd3e044c91d5285f620a3b22535fecdd48c90517f322d8',
+        '4e5b0e8e947e1eee3ba8ef803fe8a2b496208aaf7529b851cea083c18565b471',
+        '069b402d8a1bf83e2e3a25606985b0513c02e041da1f4b5a2295257eedbe4b2f',
+        '2dfa9ba16062dda8aaf9eabfb88c9fde635553e2f66c0168d5d0e192038677de',
+    ];
+
     /** @param array<string, mixed> $values */
     public function create(Activity $activity, string $type, string $userId, array $values = [], ?int $applicationId = null): object
     {
         $template = $this->ensureTemplate($type);
-        abort_unless($type === 'surat_pemanggilan' ? DB::table('applications')->where('id', $applicationId)->where('activity_id', $activity->id)->whereIn('status', ['selected', 'confirmed', 'active_participant', 'passed'])->exists() : true, 422, 'Peserta belum ditetapkan.');
+        if ($type === 'surat_pemanggilan') {
+            // Penerima selalu mengikuti pendaftaran agar nama pada surat tidak tertukar.
+            $participantId = DB::table('applications')->where('id', $applicationId)->where('activity_id', $activity->id)->whereIn('status', ['selected', 'confirmed', 'active_participant', 'passed'])->value('user_id');
+            abort_if($participantId === null, 422, 'Peserta belum ditetapkan.');
+            $userId = (string) $participantId;
+        }
         $sindeNumber = isset($values['sinde_number']) && $values['sinde_number'] !== '' ? (string) $values['sinde_number'] : $activity->sinde_reference;
         $values['sinde_number'] = $sindeNumber;
         $number = $this->nextNumber($type);
@@ -30,7 +47,7 @@ class OfficialDocumentService
             'template_id' => $template->id,
             'application_id' => $applicationId,
             'user_id' => $userId,
-            'recipient_type' => in_array($type, ['surat_pemanggilan', 'surat_undangan'], true) ? 'peserta' : 'panitia',
+            'recipient_type' => $this->recipientType($activity, $type, $userId),
             'source_type' => 'activity',
             'source_id' => $activity->id,
             'doc_type' => $type,
@@ -50,6 +67,18 @@ class OfficialDocumentService
         $this->registerOutgoing($docId, $activity->id, $type, $number, $values, $userId);
 
         return DB::table('tte_documents')->where('id', $docId)->first();
+    }
+
+    private function recipientType(Activity $activity, string $type, string $userId): string
+    {
+        return match (true) {
+            $type === 'surat_pemanggilan' => 'peserta',
+            $type === 'sk_panitia' => 'panitia',
+            $type === 'surat_permohonan_narasumber' => 'fasilitator',
+            DB::table('activity_committees')->where('activity_id', $activity->id)->where('user_id', $userId)->exists() => 'panitia',
+            self::facilitates((int) $activity->id, $userId) => 'fasilitator',
+            default => 'peserta',
+        };
     }
 
     /**
@@ -147,6 +176,16 @@ class OfficialDocumentService
             ->first();
 
         if ($template) {
+            if (in_array(hash('sha256', str_replace("\r\n", "\n", (string) $template->html_body)), self::SUPERSEDED_TEMPLATES, true)) {
+                $template->html_body = $this->defaultTemplateHtml($type);
+                $template->version = (int) $template->version + 1;
+                DB::table('document_templates')->where('id', $template->id)->update([
+                    'html_body' => $template->html_body,
+                    'version' => $template->version,
+                    'updated_at' => now(),
+                ]);
+            }
+
             return $template;
         }
 
@@ -190,16 +229,16 @@ class OfficialDocumentService
 <p>Dengan hormat,</p>
 <p>Sehubungan dengan penyelenggaraan kegiatan <strong>{{ activity_title }}</strong>, kami memanggil Saudara untuk mengikuti kegiatan dimaksud yang akan dilaksanakan pada:</p>
 <table class="meta">
-  <tr><td class="lbl">Hari, tanggal</td><td>: {{ activity_start }} s.d. {{ activity_end }}</td></tr>
+  <tr><td class="lbl">Hari, tanggal</td><td>: {{ activity_period }}</td></tr>
   <tr><td class="lbl">Tempat</td><td>: {{ location }}</td></tr>
 </table>
 <p>Peserta wajib mengikuti seluruh rangkaian kegiatan secara penuh, melakukan konfirmasi kehadiran, dan membawa Surat Tugas dari instansi asal yang ditandatangani pejabat berwenang. Biaya perjalanan dinas dan akomodasi dibebankan pada DIPA Balai Guru dan Tenaga Kependidikan sesuai ketentuan yang berlaku.</p>
 <p class="notes">{{ notes }}</p>
 <p>Atas perhatian dan kerja sama Saudara, kami sampaikan terima kasih.</p>
 <div class="ttd">
-  <p>Kepala Balai Guru dan Tenaga Kependidikan,</p>
-  <div class="sig">[Ditandatangani secara elektronik]</div>
-  <p><strong>Kepala Balai Guru dan Tenaga Kependidikan</strong></p>
+  <p>{{ office_city }}, {{ letter_date }}<br>Kepala Balai Guru dan Tenaga Kependidikan,</p>
+  <div class="sig">{{ signature_note }}</div>
+  <p><strong>{{ head_name }}</strong><br>NIP. {{ head_nip }}</p>
 </div>
 BODY),
             'surat_tugas' => $this->officialLetter(<<<'BODY'
@@ -208,20 +247,20 @@ BODY),
 <p>Kepala Balai Guru dan Tenaga Kependidikan menugaskan kepada nama yang tercantum di bawah ini:</p>
 <table class="data">
   <tr><th style="width:32px">No.</th><th>Nama / NIP</th><th>Peran dalam Kegiatan</th></tr>
-  <tr><td>1.</td><td>{{ name }}</td><td>Panitia / Pendamping Kegiatan</td></tr>
+  <tr><td>1.</td><td>{{ name }}<br>NIP. {{ recipient_nip }}</td><td>{{ recipient_role }}</td></tr>
 </table>
-<p>untuk melaksanakan tugas sebagai panitia/pendamping pada kegiatan <strong>{{ activity_title }}</strong> yang akan dilaksanakan pada:</p>
+<p>untuk melaksanakan tugas sebagai {{ recipient_role }} pada kegiatan <strong>{{ activity_title }}</strong> yang akan dilaksanakan pada:</p>
 <table class="meta">
-  <tr><td class="lbl">Hari, tanggal</td><td>: {{ activity_start }} s.d. {{ activity_end }}</td></tr>
+  <tr><td class="lbl">Hari, tanggal</td><td>: {{ activity_period }}</td></tr>
   <tr><td class="lbl">Tempat</td><td>: {{ location }}</td></tr>
 </table>
 <p>Segala biaya yang timbul akibat diterbitkannya surat tugas ini dibebankan pada DIPA Balai Guru dan Tenaga Kependidikan sesuai ketentuan yang berlaku. Setelah selesai melaksanakan tugas, agar segera menyampaikan laporan pertanggungjawaban kepada Kepala Balai.</p>
 <p class="notes">{{ notes }}</p>
 <p>Demikian surat tugas ini dibuat untuk dilaksanakan dengan penuh tanggung jawab.</p>
 <div class="ttd">
-  <p>Kepala Balai Guru dan Tenaga Kependidikan,</p>
-  <div class="sig">[Ditandatangani secara elektronik]</div>
-  <p><strong>Kepala Balai Guru dan Tenaga Kependidikan</strong></p>
+  <p>{{ office_city }}, {{ letter_date }}<br>Kepala Balai Guru dan Tenaga Kependidikan,</p>
+  <div class="sig">{{ signature_note }}</div>
+  <p><strong>{{ head_name }}</strong><br>NIP. {{ head_nip }}</p>
 </div>
 BODY),
             'surat_undangan' => $this->officialLetter(<<<'BODY'
@@ -234,16 +273,16 @@ BODY),
 <p>Dengan hormat,</p>
 <p>Dalam rangka peningkatan kompetensi guru dan tenaga kependidikan, Balai Guru dan Tenaga Kependidikan akan menyelenggarakan kegiatan <strong>{{ activity_title }}</strong> yang akan dilaksanakan pada:</p>
 <table class="meta">
-  <tr><td class="lbl">Hari, tanggal</td><td>: {{ activity_start }} s.d. {{ activity_end }}</td></tr>
+  <tr><td class="lbl">Hari, tanggal</td><td>: {{ activity_period }}</td></tr>
   <tr><td class="lbl">Tempat</td><td>: {{ location }}</td></tr>
 </table>
 <p>Sehubungan dengan hal tersebut, kami mengundang Saudara untuk hadir dan mengikuti kegiatan dimaksud secara penuh sesuai jadwal yang telah ditetapkan.</p>
 <p class="notes">{{ notes }}</p>
 <p>Atas perhatian dan kerja sama Saudara, kami sampaikan terima kasih.</p>
 <div class="ttd">
-  <p>Kepala Balai Guru dan Tenaga Kependidikan,</p>
-  <div class="sig">[Ditandatangani secara elektronik]</div>
-  <p><strong>Kepala Balai Guru dan Tenaga Kependidikan</strong></p>
+  <p>{{ office_city }}, {{ letter_date }}<br>Kepala Balai Guru dan Tenaga Kependidikan,</p>
+  <div class="sig">{{ signature_note }}</div>
+  <p><strong>{{ head_name }}</strong><br>NIP. {{ head_nip }}</p>
 </div>
 BODY),
             'sk_panitia' => $this->officialLetter(<<<'BODY'
@@ -252,23 +291,26 @@ BODY),
 <p>Menimbang:</p>
 <ol type="a" style="margin-top:0">
   <li>bahwa dalam rangka kelancaran pelaksanaan kegiatan {{ activity_title }}, perlu menetapkan panitia kegiatan;</li>
-  <li>bahwa nama yang tercantum dalam Keputusan ini dianggap mampu melaksanakan tugas sebagai panitia.</li>
+  <li>bahwa nama-nama yang tercantum dalam Keputusan ini dianggap mampu melaksanakan tugas sebagai panitia.</li>
 </ol>
 <p>Mengingat:</p>
 <ol>
-  <li>Daftar Isian Pelaksanaan Anggaran (DIPA) Balai Guru dan Tenaga Kependidikan Tahun Anggaran berjalan;</li>
+  <li>Daftar Isian Pelaksanaan Anggaran (DIPA) Balai Guru dan Tenaga Kependidikan Tahun Anggaran {{ fiscal_year }};</li>
   <li>Kegiatan {{ activity_title }} yang dilaksanakan pada {{ activity_start }} s.d. {{ activity_end }} di {{ location }}.</li>
 </ol>
 <p style="text-align:center;font-weight:bold;margin-top:10px">MEMUTUSKAN:</p>
-<p><strong>Menetapkan:</strong> {{ name }} sebagai panitia pada kegiatan {{ activity_title }}.</p>
+<p><strong>Menetapkan:</strong></p>
+<p><strong>Kesatu:</strong> Panitia kegiatan {{ activity_title }} dengan susunan sebagai berikut:</p>
+{{ committee_table }}
 <p><strong>Kedua:</strong> Tugas dan tanggung jawab dilaksanakan sesuai jadwal dan ketentuan yang berlaku.</p>
 <p><strong>Ketiga:</strong> Segala biaya yang timbul akibat ditetapkannya Keputusan ini dibebankan pada DIPA Balai Guru dan Tenaga Kependidikan.</p>
 <p><strong>Keempat:</strong> Keputusan ini mulai berlaku pada tanggal ditetapkan.</p>
+<p>Salinan Keputusan ini disampaikan kepada {{ name }}.</p>
 <p class="notes">{{ notes }}</p>
 <div class="ttd">
-  <p>Ditetapkan di Balai Guru dan Tenaga Kependidikan</p>
-  <div class="sig">[Ditandatangani secara elektronik]</div>
-  <p><strong>Kepala Balai Guru dan Tenaga Kependidikan</strong></p>
+  <p>Ditetapkan di {{ office_city }}<br>pada tanggal {{ letter_date }}<br>Kepala Balai Guru dan Tenaga Kependidikan,</p>
+  <div class="sig">{{ signature_note }}</div>
+  <p><strong>{{ head_name }}</strong><br>NIP. {{ head_nip }}</p>
 </div>
 BODY),
             'surat_permohonan_narasumber' => $this->officialLetter(<<<'BODY'
@@ -281,7 +323,7 @@ BODY),
 <p>Dengan hormat,</p>
 <p>Dalam rangka meningkatkan kompetensi guru dan tenaga kependidikan, Balai Guru dan Tenaga Kependidikan akan menyelenggarakan kegiatan <strong>{{ activity_title }}</strong> yang akan dilaksanakan pada:</p>
 <table class="meta">
-  <tr><td class="lbl">Hari, tanggal</td><td>: {{ activity_start }} s.d. {{ activity_end }}</td></tr>
+  <tr><td class="lbl">Hari, tanggal</td><td>: {{ activity_period }}</td></tr>
   <tr><td class="lbl">Tempat</td><td>: {{ location }}</td></tr>
 </table>
 <p>Sehubungan dengan hal tersebut, kami mohon perkenan Saudara untuk bertugas sebagai Narasumber/Fasilitator pada kegiatan dimaksud.</p>
@@ -293,9 +335,9 @@ BODY),
 <p class="notes">{{ notes }}</p>
 <p>Atas perhatian dan kerja sama Saudara, kami sampaikan terima kasih.</p>
 <div class="ttd">
-  <p>Kepala Balai Guru dan Tenaga Kependidikan,</p>
-  <div class="sig">[Ditandatangani secara elektronik]</div>
-  <p><strong>Kepala Balai Guru dan Tenaga Kependidikan</strong></p>
+  <p>{{ office_city }}, {{ letter_date }}<br>Kepala Balai Guru dan Tenaga Kependidikan,</p>
+  <div class="sig">{{ signature_note }}</div>
+  <p><strong>{{ head_name }}</strong><br>NIP. {{ head_nip }}</p>
 </div>
 <p class="small">Tembusan: 1. Kepala Dinas Pendidikan; 2. Arsip.</p>
 BODY),
@@ -310,9 +352,9 @@ BODY),
 <p class="notes">{{ notes }}</p>
 <p>Atas perhatian dan kerja sama Saudara, kami sampaikan terima kasih.</p>
 <div class="ttd">
-  <p>Kepala Balai Guru dan Tenaga Kependidikan,</p>
-  <div class="sig">[Ditandatangani secara elektronik]</div>
-  <p><strong>Kepala Balai Guru dan Tenaga Kependidikan</strong></p>
+  <p>{{ office_city }}, {{ letter_date }}<br>Kepala Balai Guru dan Tenaga Kependidikan,</p>
+  <div class="sig">{{ signature_note }}</div>
+  <p><strong>{{ head_name }}</strong><br>NIP. {{ head_nip }}</p>
 </div>
 BODY),
         };
@@ -326,11 +368,11 @@ BODY),
 <head>
 <meta charset="utf-8">
 <style>
-@page { margin: 18mm 20mm; }
-body { font-family: DejaVu Sans, sans-serif; font-size: 11px; color: #17233C; line-height: 1.5; }
+@page { margin: 14mm 20mm; }
+body { font-family: DejaVu Sans, sans-serif; font-size: 11px; color: #17233C; line-height: 1.35; }
 .kop { text-align: center; border-bottom: 2px solid #17233C; padding-bottom: 6px; margin-bottom: 14px; }
 .kop .k1 { font-size: 12px; font-weight: bold; letter-spacing: 0.6px; }
-.kop .k2 { font-size: 14px; font-weight: bold; }
+.kop .k2 { font-size: 14px; font-weight: bold; text-transform: uppercase; }
 .kop .k3 { font-size: 9px; color: #475569; }
 table.meta td { padding: 1px 0; vertical-align: top; font-size: 11px; }
 table.meta td.lbl { width: 82px; }
@@ -338,9 +380,9 @@ table.data { width: 100%; border-collapse: collapse; margin: 8px 0 12px; font-si
 table.data th, table.data td { border: 1px solid #94A3B8; padding: 4px 6px; text-align: left; vertical-align: top; }
 table.data th { background: #EFF6FF; font-weight: bold; }
 h1 { font-size: 13px; text-align: center; margin: 6px 0 2px; }
-p { margin: 0 0 8px; text-align: justify; }
+p { margin: 0 0 6px; text-align: justify; }
 .notes { color: #475569; }
-.ttd { width: 46%; margin: 22px 0 0 54%; }
+.ttd { width: 46%; margin: 16px 0 0 54%; page-break-inside: avoid; }
 .ttd .sig { height: 46px; }
 .small { font-size: 9px; color: #475569; }
 </style>
@@ -348,11 +390,11 @@ p { margin: 0 0 8px; text-align: justify; }
 <body>
 <div class="kop">
   <div class="k1">KEMENTERIAN PENDIDIKAN DASAR DAN MENENGAH</div>
-  <div class="k2">BALAI GURU DAN TENAGA KEPENDIDIKAN</div>
-  <div class="k3">Pelayanan Peningkatan Kompetensi Guru dan Tenaga Kependidikan</div>
+  <div class="k2">{{ office_name }}</div>
+  <div class="k3">{{ office_address }}</div>
 </div>
 {$body}
-<p class="small">Dokumen ini ditandatangani secara elektronik. Verifikasi keaslian: {{ verification_url }}</p>
+<p class="small" style="text-align:left">{{ validity_note }} Verifikasi keaslian: {{ verification_url }}</p>
 </body>
 </html>
 HTML;
@@ -368,27 +410,29 @@ HTML;
 <style>
 @page { margin: 18mm; }
 body { font-family: DejaVu Sans, sans-serif; color: #17233C; text-align: center; }
-.sheet { border: 6px solid #1D4ED8; padding: 36px 28px; }
+.sheet { border: 6px solid #1D4ED8; padding: 22px 28px; }
 h1 { font-size: 30px; letter-spacing: 2px; margin: 0 0 6px; color: #1D4ED8; }
 .subtitle { font-size: 13px; color: #4A5874; margin-bottom: 26px; }
 .number { font-size: 12px; margin-bottom: 22px; }
 .name { font-size: 26px; font-weight: bold; margin: 10px 0 18px; border-bottom: 1px solid #D6E4FB; display: inline-block; padding-bottom: 6px; }
 .activity { font-size: 16px; font-weight: bold; margin: 6px 0; }
 .meta { font-size: 12px; color: #4A5874; margin-top: 14px; }
-.footer { margin-top: 28px; font-size: 11px; color: #4A5874; }
+.signer { margin-top: 14px; font-size: 11px; line-height: 1.5; }
+.footer { margin-top: 12px; font-size: 11px; color: #4A5874; }
 .qr img { width: 96px; height: 96px; }
 </style>
 </head>
 <body>
 <div class="sheet">
   <h1>SERTIFIKAT PELATIHAN</h1>
-  <div class="subtitle">Balai Guru dan Tenaga Kependidikan (BGTK)</div>
+  <div class="subtitle">{{ office_name }}</div>
   <div class="number">Nomor: {{ document_number }}</div>
   <div>Diberikan kepada:</div>
   <div class="name">{{ name }}</div>
   <div>Atas keberhasilan menyelesaikan kegiatan:</div>
   <div class="activity">{{ activity_title }}</div>
   <div class="meta">Tanggal: {{ activity_date }} &middot; Jumlah JP: {{ total_jp }} &middot; Lokasi: {{ location }}</div>
+  <div class="signer">{{ office_city }}, {{ letter_date }}<br>Kepala Balai Guru dan Tenaga Kependidikan<br><strong>{{ head_name }}</strong><br>NIP. {{ head_nip }}</div>
   <div class="footer">
     <div class="qr">{{ qr_code }}</div>
     <div>Verifikasi keaslian: {{ verification_url }}</div>
@@ -402,6 +446,17 @@ HTML;
 
     public function pdf(object $doc): string
     {
+        $pdf = Pdf::loadHTML($this->html($doc));
+        if (($doc->doc_type ?? '') === 'sertifikat') {
+            $pdf->setPaper('a4', 'landscape');
+        }
+
+        return $pdf->output();
+    }
+
+    /** Isi surat setelah semua isian diganti data kegiatan dan penerima. */
+    public function html(object $doc): string
+    {
         $template = DB::table('document_templates')->where('id', $doc->template_id)->first()
             ?: $this->ensureTemplate((string) ($doc->doc_type ?: 'surat_tugas'));
         $activity = DB::table('activities')->where('id', $doc->activity_id)->first();
@@ -413,38 +468,130 @@ HTML;
                 ? url('/sertifikat/verifikasi/'.$doc->verification_code)
                 : url('/cek-sertifikat?code='.$doc->verification_code));
 
-        $totalJp = (int) DB::table('class_sessions')->where('activity_id', $doc->activity_id)->sum('total_jp');
-        $data = array_merge([
-            'name' => $recipient?->name ?? '',
-            'activity_title' => $activity?->title ?? '',
-            'activity_start' => $activity?->starts_at ? Carbon::parse($activity->starts_at)->translatedFormat('d F Y') : '',
-            'activity_end' => $activity?->ends_at ? Carbon::parse($activity->ends_at)->translatedFormat('d F Y') : '',
-            'activity_date' => $activity ? $this->activityDateRange($activity) : '',
-            'location' => $activity?->location ?? '',
-            'total_jp' => $totalJp > 0 ? (string) $totalJp : '-',
-            'notes' => '',
-        ], $payload, [
+        $isCertificate = ($doc->doc_type ?? '') === 'sertifikat';
+        $data = $this->templateData($doc, $activity, $recipient);
+        // Nilai isian pembuat surat tidak boleh menimpa identitas dari database.
+        $payload = $isCertificate ? $payload : array_diff_key($payload, array_diff_key($data, ['notes' => true]));
+        $data = array_merge($data, $payload, [
             'document_number' => $doc->document_number,
             'sinde_number' => $doc->sinde_number ?? '',
             'verification_url' => $verificationUrl,
         ]);
 
         $qrCode = $this->qrDataUri($verificationUrl);
-        $html = $template->html_body ?: '<h1>{{ document_number }}</h1><p>{{ name }}</p><p>{{ activity_title }}</p>';
+        $html = (string) $template->html_body ?: '<h1>{{ document_number }}</h1><p>{{ name }}</p><p>{{ activity_title }}</p>';
 
         foreach ($data as $key => $value) {
+            if (! is_scalar($value) && $value !== null) {
+                continue;
+            }
             $escaped = e((string) $value);
             $html = str_replace(['{{ '.$key.' }}', '{{'.$key.'}}'], $escaped, $html);
         }
+        $html = str_replace(['{{ committee_table }}', '{{committee_table}}'], $this->committeeTable($activity), $html);
         $qrHtml = $qrCode !== '' ? '<img src="'.$qrCode.'" alt="QR Verifikasi">' : e($verificationUrl);
         $html = str_replace(['{{ qr_code }}', '{{qr_code}}'], $qrHtml, $html);
 
-        $pdf = Pdf::loadHTML($html);
-        if (($doc->doc_type ?? '') === 'sertifikat') {
-            $pdf->setPaper('a4', 'landscape');
+        return $html;
+    }
+
+    /** @return array<string, string> */
+    private function templateData(object $doc, ?object $activity, ?object $recipient): array
+    {
+        $date = fn ($value) => $value ? Carbon::parse($value)->translatedFormat('d F Y') : '';
+        $totalJp = (int) DB::table('class_sessions')->where('activity_id', $doc->activity_id)->sum('total_jp');
+        $head = OfficeIdentity::official('head');
+        $isDraft = ($doc->tte_status ?? 'draft') === 'draft';
+
+        return [
+            'name' => (string) ($recipient->name ?? ''),
+            'recipient_nip' => $this->nip($recipient->id ?? null),
+            'recipient_role' => $this->recipientRole($doc, $recipient),
+            'activity_title' => (string) ($activity->title ?? ''),
+            'activity_start' => $date($activity->starts_at ?? null),
+            'activity_end' => $date($activity->ends_at ?? null),
+            'activity_date' => $activity ? $this->activityDateRange($activity) : '',
+            'activity_period' => $activity ? $this->activityPeriod($activity) : '',
+            'fiscal_year' => (string) ($activity->fiscal_year ?? '') ?: 'berjalan',
+            'location' => (string) ($activity->location ?? ''),
+            'total_jp' => $totalJp > 0 ? (string) $totalJp : '-',
+            'office_name' => OfficeIdentity::name(),
+            'office_city' => OfficeIdentity::get('city'),
+            'office_address' => OfficeIdentity::get('address') ?: 'Pelayanan Peningkatan Kompetensi Guru dan Tenaga Kependidikan',
+            'letter_date' => $date($doc->submitted_at ?? $doc->created_at ?? now()),
+            'head_name' => $head['name'],
+            'head_nip' => $head['nip'],
+            'signature_note' => $isDraft ? '[Draf, belum ditandatangani]' : '[Ditandatangani secara elektronik]',
+            'validity_note' => $isDraft ? 'Dokumen ini masih draf dan belum berlaku.' : 'Dokumen ini ditandatangani secara elektronik.',
+            'notes' => '',
+        ];
+    }
+
+    private function nip(int|string|null $userId): string
+    {
+        return (string) (DB::table('gtk_profiles')->where('user_id', $userId)->value('nip') ?: '-');
+    }
+
+    private function recipientRole(object $doc, ?object $recipient): string
+    {
+        $userId = $recipient->id ?? null;
+        $positions = DB::table('activity_committees')
+            ->where('activity_id', $doc->activity_id)
+            ->where('user_id', $userId)
+            ->pluck('position');
+        if ($positions->isNotEmpty()) {
+            return $positions->map(fn ($position) => $this->positionLabel((string) $position))->implode(' / ');
         }
 
-        return $pdf->output();
+        return self::facilitates((int) $doc->activity_id, (string) $userId) ? 'Narasumber / Fasilitator' : 'Peserta';
+    }
+
+    public static function facilitates(int $activityId, string $userId): bool
+    {
+        return DB::table('class_sessions')
+            ->leftJoin('session_facilitators', 'session_facilitators.class_session_id', '=', 'class_sessions.id')
+            ->where('class_sessions.activity_id', $activityId)
+            ->where(fn ($q) => $q->where('class_sessions.facilitator_id', $userId)->orWhere('session_facilitators.user_id', $userId))
+            ->exists();
+    }
+
+    private function positionLabel(string $position): string
+    {
+        return match ($position) {
+            'pj' => 'Penanggung Jawab',
+            'ketua' => 'Ketua Panitia',
+            'anggota' => 'Anggota Panitia',
+            'keuangan' => 'Pengelola Keuangan',
+            default => PanitiaPosition::label($position),
+        };
+    }
+
+    private function committeeTable(?object $activity): string
+    {
+        $order = ['pj' => 0, 'ketua' => 1, 'anggota' => 2, 'keuangan' => 3];
+        $members = DB::table('activity_committees')
+            ->join('users', 'users.id', '=', 'activity_committees.user_id')
+            ->where('activity_committees.activity_id', $activity->id ?? 0)
+            ->orderBy('activity_committees.id')
+            ->get(['users.id', 'users.name', 'activity_committees.position'])
+            ->sortBy(fn ($member) => $order[$member->position] ?? 9)
+            ->values();
+
+        $rows = $members->map(fn ($member, int $index) => '<tr><td>'.($index + 1).'.</td><td>'.e($member->name).'</td><td>'.e($this->nip($member->id)).'</td><td>'.e($this->positionLabel((string) $member->position)).'</td></tr>')->implode('');
+
+        return '<table class="data"><tr><th style="width:32px">No.</th><th>Nama</th><th>NIP</th><th>Kedudukan dalam Panitia</th></tr>'
+            .($rows ?: '<tr><td colspan="4">Susunan panitia belum ditetapkan.</td></tr>').'</table>';
+    }
+
+    private function activityPeriod(object $activity): string
+    {
+        if (! ($activity->starts_at ?? null)) {
+            return '-';
+        }
+        $start = Carbon::parse($activity->starts_at);
+        $end = Carbon::parse($activity->ends_at ?? $activity->starts_at);
+
+        return $start->translatedFormat('l, d F Y').($start->isSameDay($end) ? '' : ' s.d. '.$end->translatedFormat('l, d F Y'));
     }
 
     public function renderAndStore(int $documentId): bool

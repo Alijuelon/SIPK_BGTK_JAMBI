@@ -26,6 +26,7 @@ import TaskCard from '@/components/TaskCard.vue';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { formatRupiah } from '@/lib/status';
+import { dateKey } from '@/lib/date';
 
 type CompletedActivity = {
     id: number;
@@ -78,7 +79,7 @@ const openPreview = (activity: CompletedActivity) => {
     previewOpen.value = true;
 };
 
-const formatDate = (value: string | null): string => (value ? value.slice(0, 10) : '-');
+const formatDate = (value: string | null): string => dateKey(value) || '-';
 
 // Popup Laporan & Ekspor
 const reportOpen = ref(false);

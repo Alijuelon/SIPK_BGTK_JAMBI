@@ -51,6 +51,15 @@ return [
     ],
 
     /*
+    | Identitas balai pada kop surat. Dapat diubah Super Admin (Identitas Balai)
+    | beserta nama pejabat penanda tangan.
+    */
+    'office' => [
+        'province' => 'Jambi',
+        'city' => 'Jambi',
+    ],
+
+    /*
     |--------------------------------------------------------------------------
     | Seeding
     |--------------------------------------------------------------------------

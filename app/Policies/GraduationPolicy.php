@@ -12,7 +12,7 @@ class GraduationPolicy
     {
         return $user->hasRole('admin_bgtk')
             || ActivityPolicy::hasActiveLeadershipAuthority($user)
-            || CommitteeAccess::hasAnyPosition($user, $activity->id, ['pj', 'ketua', 'anggota', 'keuangan']);
+            || CommitteeAccess::canViewGraduation($user, $activity->id);
     }
 
     public function export(User $user, Activity $activity): bool
@@ -37,7 +37,7 @@ class GraduationPolicy
 
     public function submitCertificate(User $user, Activity $activity): bool
     {
-        return $this->decide($user, $activity);
+        return CommitteeAccess::canIssueCertificates($user, $activity->id);
     }
 
     public function forwardToFinance(User $user, Activity $activity): bool

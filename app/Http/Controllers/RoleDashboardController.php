@@ -6,13 +6,14 @@ use App\Models\Activity;
 use App\Models\User;
 use App\Policies\ActivityPolicy;
 use App\Services\FinanceFoundationService;
-use App\Support\PanitiaPosition;
 use App\Services\RtlComplianceService;
 use App\Services\RtlService;
+use App\Support\PanitiaPosition;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
@@ -109,7 +110,7 @@ class RoleDashboardController extends Controller
 
         $taskCounts = DB::table('evaluations_and_tasks')
             ->where('user_id', $userId)
-            ->selectRaw("sum(case when submitted_at is not null then 1 else 0 end) as done, sum(case when submitted_at is null then 1 else 0 end) as pending")
+            ->selectRaw('sum(case when submitted_at is not null then 1 else 0 end) as done, sum(case when submitted_at is null then 1 else 0 end) as pending')
             ->first();
         $statusCounts = DB::table('applications')
             ->where('user_id', $userId)
@@ -621,6 +622,7 @@ class RoleDashboardController extends Controller
                 'activity_id',
                 DB::raw('count(*) as total'),
                 DB::raw("sum(case when status in ('submitted','under_review','needs_revision') then 1 else 0 end) as pending"),
+                DB::raw("sum(case when status = 'valid' then 1 else 0 end) as verified"),
                 DB::raw("sum(case when status in ('selected','confirmed','active_participant','passed') then 1 else 0 end) as selected"),
             )
             ->groupBy('activity_id')
@@ -671,6 +673,15 @@ class RoleDashboardController extends Controller
             ->whereIn('activity_id', $ids)
             ->pluck('status', 'activity_id');
 
+        $pendingPlans = DB::table('activity_documents')
+            ->whereIn('id', DB::table('activity_documents')
+                ->selectRaw('MAX(id)')
+                ->whereIn('activity_id', $ids)
+                ->where('category', 'kak')
+                ->groupBy('activity_id'))
+            ->where(fn ($query) => $query->whereNull('review_status')->orWhere('review_status', 'pending'))
+            ->pluck('id', 'activity_id');
+
         $statusLabels = [
             'draft' => 'Draf',
             'pending_approval' => 'Menunggu Persetujuan',
@@ -681,7 +692,7 @@ class RoleDashboardController extends Controller
             'archived' => 'Diarsipkan',
         ];
 
-        return $rows->map(function ($row) use ($applicants, $graduations, $sessions, $attendance, $claims, $nominativeStatus, $statusLabels) {
+        return $rows->map(function ($row) use ($applicants, $graduations, $sessions, $attendance, $claims, $nominativeStatus, $pendingPlans, $statusLabels) {
             $id = (int) $row->id;
             $position = strtolower((string) $row->position);
             $app = $applicants[$id] ?? null;
@@ -702,37 +713,43 @@ class RoleDashboardController extends Controller
             $graduationFinalized = $row->graduation_finalized_at !== null;
             $finalReportStatus = (string) ($row->final_report_status ?? '');
 
+            $verifiedApplications = (int) ($app->verified ?? 0);
+            $workspace = "/panitia/kegiatan/{$id}";
+
             $actions = [];
             if ($position === 'ketua') {
-                if ($pendingApplications > 0) {
-                    $actions[] = ['label' => 'Verifikasi pendaftar', 'count' => $pendingApplications, 'href' => "/panitia/kegiatan/{$id}/pendaftar"];
+                if ($verifiedApplications > 0) {
+                    $actions[] = ['label' => 'Tetapkan peserta lolos verifikasi', 'count' => $verifiedApplications, 'href' => "{$workspace}?menu=peserta&status=valid"];
                 }
                 if ($selectedCount > 0 && ! $graduationFinalized) {
-                    $actions[] = ['label' => 'Kunci nilai akhir & ajukan kelulusan', 'count' => $selectedCount, 'href' => "/kegiatan/{$id}/kelulusan"];
+                    $actions[] = ['label' => 'Kunci nilai akhir & ajukan kelulusan', 'count' => $selectedCount, 'href' => "{$workspace}?menu=pengesahan"];
                 }
             }
             if ($position === 'anggota') {
                 if ($pendingAttendance > 0) {
-                    $actions[] = ['label' => 'Validasi presensi tertunda', 'count' => $pendingAttendance, 'href' => "/kegiatan/{$id}/presensi/rekap"];
+                    $actions[] = ['label' => 'Validasi presensi tertunda', 'count' => $pendingAttendance, 'href' => "{$workspace}?menu=operasional-kelas&bagian=presensi"];
                 }
                 if ($pendingApplications > 0) {
-                    $actions[] = ['label' => 'Verifikasi registrasi peserta', 'count' => $pendingApplications, 'href' => "/panitia/anggota/peserta?kegiatan={$id}"];
+                    $actions[] = ['label' => 'Verifikasi registrasi peserta', 'count' => $pendingApplications, 'href' => "{$workspace}?menu=peserta"];
                 }
             }
             if ($position === 'keuangan') {
                 if ($draftClaims > 0) {
-                    $actions[] = ['label' => 'Klaim perlu diverifikasi', 'count' => $draftClaims, 'href' => "/kegiatan/{$id}/keuangan#klaim"];
+                    $actions[] = ['label' => 'Klaim perlu diverifikasi', 'count' => $draftClaims, 'href' => "{$workspace}?menu=verifikasi-spj"];
                 }
                 if ($verifiedClaims > 0) {
-                    $actions[] = ['label' => 'Klaim menunggu pembayaran', 'count' => $verifiedClaims, 'href' => "/kegiatan/{$id}/keuangan#klaim"];
+                    $actions[] = ['label' => 'Klaim menunggu pembayaran', 'count' => $verifiedClaims, 'href' => "{$workspace}?menu=verifikasi-spj"];
                 }
             }
             if ($position === 'pj') {
+                if (isset($pendingPlans[$id])) {
+                    $actions[] = ['label' => 'Setujui KAK kegiatan', 'count' => 1, 'href' => "{$workspace}?menu=persetujuan-awal"];
+                }
                 if ($selectedCount > 0 && ! $graduationFinalized) {
-                    $actions[] = ['label' => 'Sahkan kelulusan & e-Sertifikat', 'count' => $selectedCount, 'href' => "/kegiatan/{$id}/kelulusan"];
+                    $actions[] = ['label' => 'Sahkan kelulusan & e-Sertifikat', 'count' => $selectedCount, 'href' => "{$workspace}?menu=pengesahan"];
                 }
                 if (in_array($finalReportStatus, ['submitted', 'revision'], true)) {
-                    $actions[] = ['label' => 'Validasi laporan akhir', 'count' => 1, 'href' => "/kegiatan/{$id}/kelulusan#laporan-akhir"];
+                    $actions[] = ['label' => 'Validasi laporan akhir', 'count' => 1, 'href' => "{$workspace}?menu=pengesahan&bagian=laporan-akhir"];
                 }
             }
 
@@ -1175,7 +1192,6 @@ class RoleDashboardController extends Controller
                 $selectedActivityId = (int) $activities->first()->id;
             }
         }
-
 
         if ($section !== null) {
             $request->attributes->set('panitiaContext', [
@@ -1829,8 +1845,8 @@ class RoleDashboardController extends Controller
         ];
     }
 
-    /** @return \Illuminate\Support\Collection<int, array<string, mixed>> */
-    private function pimpinanPendingTte(): \Illuminate\Support\Collection
+    /** @return Collection<int, array<string, mixed>> */
+    private function pimpinanPendingTte(): Collection
     {
         $labels = [
             'sertifikat' => 'Sertifikat',
@@ -1863,8 +1879,8 @@ class RoleDashboardController extends Controller
             ]);
     }
 
-    /** @return \Illuminate\Support\Collection<int, array<string, mixed>> */
-    private function pimpinanPendingTteDocuments(): \Illuminate\Support\Collection
+    /** @return Collection<int, array<string, mixed>> */
+    private function pimpinanPendingTteDocuments(): Collection
     {
         $labels = [
             'sertifikat' => 'Sertifikat',
@@ -1902,8 +1918,8 @@ class RoleDashboardController extends Controller
             ]);
     }
 
-    /** @return \Illuminate\Support\Collection<int, array<string, mixed>> */
-    private function pimpinanPendingDocumentReviews(): \Illuminate\Support\Collection
+    /** @return Collection<int, array<string, mixed>> */
+    private function pimpinanPendingDocumentReviews(): Collection
     {
         return DB::table('activity_documents')
             ->join('activities', 'activities.id', '=', 'activity_documents.activity_id')
@@ -1950,8 +1966,8 @@ class RoleDashboardController extends Controller
         ]);
     }
 
-    /** @return \Illuminate\Support\Collection<int, object> */
-    private function pendingEndorsements(): \Illuminate\Support\Collection
+    /** @return Collection<int, object> */
+    private function pendingEndorsements(): Collection
     {
         return DB::table('activities')
             ->where(function ($q) {

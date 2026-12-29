@@ -10,6 +10,7 @@ import Panel from '@/components/Panel.vue';
 import StatusPill from '@/components/StatusPill.vue';
 import { Button } from '@/components/ui/button';
 import { alertAction, confirmAction } from '@/lib/confirm';
+import { dateKey, dateTimeKey } from '@/lib/date';
 
 type Target = { level: string; region: string; gtk_type: string };
 type Requirement = { name: string; required: boolean; notes: string };
@@ -116,13 +117,13 @@ const historyOpen = ref(false);
 const formatDate = (value: string | null): string => {
     if (!value) return '-';
 
-    return value.slice(0, 10);
+    return dateKey(value);
 };
 
 const formatDateTime = (value: string | null): string => {
     if (!value) return '-';
 
-    return value.replace('T', ' ').slice(0, 16);
+    return dateTimeKey(value);
 };
 
 const positionLabel = (value: string): string => positions[value] ?? value;

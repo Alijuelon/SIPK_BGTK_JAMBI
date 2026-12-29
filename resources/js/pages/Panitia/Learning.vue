@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Head, Link, router } from '@inertiajs/vue3';
 import {
+    BookOpen,
     CalendarDays,
     ChartColumn,
     ClipboardCheck,
@@ -84,6 +85,8 @@ type EligibleParticipant = {
 const props = defineProps<{
     activity: { id: number; title: string; starts_at?: string; ends_at?: string };
     canManage: boolean;
+    canManageMaterials?: boolean;
+    canDisplayQr?: boolean;
     classes: ClassRow[];
     sessions: SessionRow[];
     eligibleParticipants: EligibleParticipant[];
@@ -521,6 +524,15 @@ const sessionRows = computed<DataTableRow[]>(() =>
                     <template #cell-aksi="{ row }">
                         <div class="flex flex-wrap justify-end gap-1.5">
                             <Link
+                                v-if="canManageMaterials"
+                                :href="`/panitia/sesi/${row.id}/materi`"
+                                :class="buttonVariants({ variant: 'secondary', size: 'sm' })"
+                            >
+                                <BookOpen class="size-4" stroke-width="1.75" aria-hidden="true" />
+                                Materi
+                            </Link>
+                            <Link
+                                v-if="canDisplayQr"
                                 :href="`/sesi/${row.id}/qr`"
                                 :class="buttonVariants({ variant: 'secondary', size: 'sm' })"
                             >

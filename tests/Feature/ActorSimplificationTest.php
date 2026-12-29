@@ -251,12 +251,12 @@ it('renders feature content directly for panitia content sections and respects a
     $this->actingAs($anggota)->get("/panitia/kegiatan/{$activity->id}?menu=pembelajaran")
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page->component('Panitia/ActivityDetail')
-            ->where('menus.0.label', 'Verifikasi Pendaftaran')
-            ->where('menus.1.label', 'Pembagian Kelas / Kelompok')
-            ->where('menus.2.label', 'Presensi & Daftar Hadir')
-            ->where('menus.3.label', 'Dokumentasi & Materi')
-            ->where('menus.4.label', 'Tugas & Nilai')
-            ->where('menus.5.label', 'Generate & Distribusi Sertifikat'));
+            ->where('menu', 'operasional-kelas')
+            ->where('sectionKey', 'pembelajaran')
+            ->where('menus.0.label', 'Info & Tugas')
+            ->where('menus.1.label', 'Verifikasi Pendaftar')
+            ->where('menus.2.label', 'Operasional Kelas')
+            ->where('menus.3.label', 'Nilai & E-Sertifikat'));
 
     $this->actingAs($keuangan)->get("/panitia/keuangan/transaksi?kegiatan={$activity->id}")
         ->assertOk()

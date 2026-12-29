@@ -10,8 +10,8 @@ Peran lama `plh_pimpinan`, `keuangan`, `staf_keuangan`, `ppk`, `ppspm`, `bendaha
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | Kelola kegiatan (CRUD, submit) | - | Ya | - | - | - | - | - | - | - | - | - |
 | Setujui kegiatan (approval) | - | - | Ya (kasubbag) | - | - | - | - | - | - | - | - |
-| Dokumen & operasional kegiatan | - | Ya | Lihat | Lihat | Ya (kelola) | Ya (kelola) | Lihat & kelola dokumen SPJ | - | - | Lihat | - |
-| Tinjau dokumen kegiatan | - | Ya | Ya | Ya | Ya | - | Ya (dokumen/SPJ) | - | - | - | - |
+| Dokumen & operasional kegiatan | - | Ya | Lihat | Lihat | Kelola KAK/TOR/RAB & logistik | Kelola dokumentasi, notula/BA, daftar hadir & logistik | Lihat & kelola dokumen SPJ | - | - | Lihat | - |
+| Tinjau dokumen kegiatan | - | Ya | Ya | KAK/TOR | Dokumentasi | - | RAB & SPJ | - | - | - | - |
 | Surat resmi (buat, ajukan TTE) | - | Ya | - | Ya | Ya | - | - | - | - | - | - |
 | Tinjau & paraf surat | - | Ya | - | - | - | - | - | - | - | - | - |
 | Distribusi surat (setelah TTE) | - | Ya | - | - | - | - | - | - | - | - | - |
@@ -29,28 +29,31 @@ Peran lama `plh_pimpinan`, `keuangan`, `staf_keuangan`, `ppk`, `ppspm`, `bendaha
 | Unggah draf laporan akhir & ajukan | - | Ya | - | Persetujuan internal | Ya (ajukan) | Bantu unggah draf | Lampiran SPJ | - | - | - | - |
 | Pengesahan laporan akhir & SPJ (pimpinan) | - | - | Ya | - | - | - | - | - | - | - | - |
 | Persetujuan internal (notula/berita acara, finalisasi/buka kelulusan, laporan akhir) | - | - | - | Ya | - | - | - | - | - | - | - |
-| Kelulusan (tetapkan, finalisasi, buka kembali) | - | - | - | Finalisasi & buka kembali | Tetapkan | Lihat | Lihat | - | - | - | - |
+| Kelulusan (tetapkan, finalisasi, buka kembali) | - | - | - | Finalisasi & buka kembali | Tetapkan | Lihat | - | - | - | - | - |
 | Transisi status kegiatan (ongoing/completed/archived) | - | - | - | - | Ya | - | - | - | - | - | - |
 | Verifikasi bundel arsip | - | Lihat | Lihat | - | - | - | - | - | Ya | - | - |
-| Presensi & penilaian | - | Ya | - | Lihat | Ya | Ya | - | - | - | Ya | - |
-| Pendaftar (verifikasi berkas) | - | Ya | - | Lihat | Ya | Terbatas (verifikasi berkas & lihat) | - | - | - | - | - |
+| Presensi (sesi QR, validasi, koreksi) | - | Ya | - | Lihat | Lihat | Ya | Rekap hadir (lihat & ekspor) | - | - | Ya | - |
+| Pendaftar (verifikasi berkas) | - | Ya | - | Lihat | Lihat | Ya | - | - | - | - | - |
 | Penetapan/mundur/ganti peserta & kunci daftar peserta | - | Ya | - | - | Ya | - | - | - | - | - | - |
-| Pembelajaran (kelas, sesi, peserta kelas) | - | Ya | - | Lihat | Ya | Ya | - | - | - | - | - |
-| Bank soal, tugas, penilaian, RTL | - | Ya | - | Lihat | Ya | Ya | - | - | - | Ya | - |
+| Pembelajaran (kelas, sesi, peserta kelas) | - | Ya | - | Lihat | Lihat | Ya | - | - | - | Lihat | - |
+| Materi kelas | - | - | - | - | - | Ya | - | - | - | Ya (sesi yang diampu) | - |
+| Penerbitan e-Sertifikat (ajukan, terbitkan ulang) | - | Ya | Tanda tangan | Lihat | Lihat | Ya (setelah kelulusan final) | - | - | - | - | Unduh milik sendiri |
+| Bank soal, tugas, penilaian, RTL | - | Ya | - | Lihat | Lihat | Lihat | - | - | - | Ya | - |
 
 Catatan:
 - `admin_bgtk` dan posisi panitia `pj`/`ketua` bersifat baca untuk area keuangan (tidak boleh mengubah pagu, klaim, nominatif, atau bukti bayar).
 - Seluruh tahap keuangan (pagu, komitmen, verifikasi klaim, verifikasi/pembayaran nominatif, bukti bayar) ditangani **Panitia posisi Keuangan**; tidak ada pemisahan tugas antar-tahap (alur `draft` → `verified` → `paid`, dengan `returned`).
 - Pemisahan posisi panitia ditegakkan di controller/policy (bukan hanya menu), memakai penugasan `activity_committees` tanpa tabel pembagian tugas baru:
-  - `ketua`: pengelolaan peserta penuh; kelola pembelajaran/presensi/dokumen operasional; menetapkan kelulusan; mengajukan laporan akhir; menyetujui/menandatangani notula tidak termasuk (khusus PJ).
-  - `pj`: monitoring kegiatan penuh; lihat pendaftar, pembelajaran, presensi, operasional, dan keuangan; tinjau dokumen kegiatan; persetujuan internal (pengesahan notula/berita acara, finalisasi/buka kembali kelulusan, persetujuan internal laporan akhir sebelum pengesahan Pimpinan); surat resmi.
-  - `anggota`: verifikasi berkas pendaftar dan lihat daftar/kelas/sesi; kelola pembelajaran, presensi, dan dokumentasi/operasional; bantu unggah draf laporan akhir; tidak mengakses keuangan, surat resmi, atau persetujuan internal.
-  - `keuangan`: pengelolaan anggaran, klaim, nominatif, dan SPJ penuh; lihat dokumen & operasional serta tinjau dokumen/SPJ; tidak mengakses pendaftar, pembelajaran, bank soal, tugas, penilaian, RTL, surat resmi, atau presensi.
+  - `ketua`: menyusun KAK/TOR/RAB; menetapkan peserta setelah berkas diverifikasi Anggota; memantau kelas dan presensi; meninjau dokumentasi; menetapkan kelulusan; mengajukan laporan akhir; pengesahan notula tidak termasuk (khusus PJ).
+  - `pj`: monitoring kegiatan penuh; lihat pendaftar, pembelajaran, presensi, operasional, dan keuangan; menyetujui KAK/TOR; persetujuan internal (pengesahan notula/berita acara, finalisasi/buka kembali kelulusan, persetujuan internal laporan akhir sebelum pengesahan Pimpinan); surat resmi.
+  - `anggota`: verifikasi berkas pendaftar; membuat kelas, sesi, dan pembagian peserta; mengunggah materi; mengelola presensi, notula, dan dokumentasi; menerbitkan e-Sertifikat setelah kelulusan final; bantu unggah draf laporan akhir; tidak mengakses keuangan, surat resmi, atau persetujuan internal.
+  - `keuangan`: pengelolaan anggaran, klaim, nominatif, dan SPJ penuh; tinjau dokumen RAB & SPJ; menarik rekap hadir tanpa membuka sesi; tidak mengakses pendaftar, pembelajaran, bank soal, tugas, penilaian, RTL, kelulusan, atau surat resmi.
 - Laporan akhir wajib melewati persetujuan internal PJ (`status: submitted → internally_approved`) sebelum Pimpinan dapat mengesahkannya (`approved`).
 - Halaman Super Admin → Akun menampilkan posisi panitia pada lencana peran (mis. "Panitia — Keuangan", "Panitia — Penanggung Jawab") berdasarkan `activity_committees`.
 - `pimpinan` hanya `pimpinan` aktif dengan `leadership_position` `kasubbag` (tanpa Plh/delegasi).
 - Semua peran internal wajib 2FA (`config/sipk.php` → `two_factor_roles`).
 - `fasilitator` dan `peserta` tidak wajib 2FA sehingga dapat mengakses `/surat-saya` dan `/kegiatan/{activity}/spd-saya` tanpa challenge 2FA.
 - Halaman panitia per posisi: `/panitia/pj`, `/panitia/ketua`, `/panitia/anggota`, `/panitia/keuangan`; `/panitia` mengarah ke posisi yang dipegang, `/keuangan` mengarah ke `/panitia/keuangan`.
+- Sidebar panitia sama untuk semua posisi (Dashboard, Kegiatan, Riwayat). Tab di dalam kegiatan (`/panitia/kegiatan/{id}?menu=&bagian=`) mengikuti posisi dan didefinisikan di `App\Support\PanitiaWorkspace` (D84).
 - Menu seksi panitia (`/panitia/{posisi}/{seksi}`) menampilkan konten fitur terkait untuk kegiatan yang dipilih (pemilih kegiatan hanya berisi kegiatan yang ditugaskan pada posisi tersebut; `?kegiatan=` di luar penugasan ditolak 403).
 - Persuratan (`/persuratan`, tinjauan/paraf/distribusi surat, registrasi SINDE) hanya untuk `admin_bgtk`.

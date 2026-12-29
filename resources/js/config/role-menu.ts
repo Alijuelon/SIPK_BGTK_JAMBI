@@ -1,8 +1,8 @@
 import {
+    Building2,
     Award,
     BookOpen,
     CircleHelp,
-    ChartColumn,
     ClipboardCheck,
     FileCheck2,
     FileText,
@@ -70,7 +70,7 @@ const roleItems: Record<string, MenuItem[]> = {
         { label: 'Sertifikat', href: '/sertifikat-saya', icon: Award },
     ],
     panitia: panitiaMenuItems,
-    'panitia:pj': [],
+    'panitia:pj': panitiaMenuItems,
     'panitia:ketua': panitiaMenuItems,
     'panitia:anggota': panitiaMenuItems,
     'panitia:keuangan': panitiaMenuItems,
@@ -87,6 +87,7 @@ const roleItems: Record<string, MenuItem[]> = {
     super_admin: [
         { label: 'Kelola Akun', href: '/super-admin/accounts', icon: Users },
         { label: 'Master Data', href: '/super-admin/master/regions', icon: Settings2 },
+        { label: 'Identitas Balai', href: '/super-admin/identitas-balai', icon: Building2 },
         { label: 'Keamanan', href: '/super-admin/security', icon: ShieldCheck },
         { label: 'Integrasi', href: '/super-admin/integrations', icon: Layers3 },
         { label: 'Audit Log', href: '/super-admin/audit', icon: FileCheck2 },
@@ -103,23 +104,6 @@ function buildMenu(key: string): MenuGroup[] {
         { label: homeLabel, href: home, icon: Home },
         ...(roleItems[key] ?? roleItems.peserta),
     ];
-
-    if (key === 'panitia:pj') {
-        return [
-            { label: 'Monitoring Kegiatan', items: [
-                { label: 'Daftar Semua Kegiatan', href: '/panitia/pj/kegiatan', icon: Layers3 },
-                { label: 'Monitoring Kinerja Panitia', href: '/panitia/pj/monitoring', icon: ChartColumn },
-            ] },
-            { label: 'Persetujuan', items: [
-                { label: 'Validasi Rencana Kegiatan', href: '/panitia/pj/persetujuan', icon: ClipboardCheck },
-                { label: 'Validasi Kelulusan & Laporan', href: '/panitia/pj/persetujuan', icon: FileCheck2 },
-            ] },
-            { label: 'Evaluasi & Arsip', items: [
-                { label: 'Rekap Evaluasi Penyelenggaraan', href: '/panitia/pj/evaluasi', icon: ChartColumn },
-                { label: 'Arsip Kegiatan', href: '/panitia/pj/arsip', icon: FileText },
-            ] },
-        ];
-    }
 
     return [{ label: 'Menu', items }];
 }

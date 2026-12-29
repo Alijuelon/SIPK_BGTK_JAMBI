@@ -20,7 +20,7 @@ use Throwable;
 
 class ActivitySupportController
 {
-    /** @var array<int, string> */
+    /** @var list<string> */
     private const DOCUMENT_CATEGORIES = ['kak', 'tor', 'rab', 'dokumentasi', 'spj'];
 
     /** @var array<int, string> */
@@ -47,14 +47,57 @@ class ActivitySupportController
         return $user->hasRole('admin_bgtk') || CommitteeAccess::canManageOperations($user, $activity->id);
     }
 
-    private function canManageFinanceDocuments(Request $request, Activity $activity): bool
+    private function canManageRab(Request $request, Activity $activity): bool
+    {
+        $user = $request->user();
+
+        return $user instanceof User
+            && ($user->hasRole('admin_bgtk') || CommitteeAccess::canManageRab($user, $activity->id));
+    }
+
+    private function canManageRecords(Request $request, Activity $activity): bool
+    {
+        $user = $request->user();
+
+        return $user instanceof User
+            && ($user->hasRole('admin_bgtk') || CommitteeAccess::canManageFieldRecords($user, $activity->id));
+    }
+
+    /** @return list<string> */
+    private function manageableCategories(Request $request, Activity $activity): array
     {
         $user = $request->user();
         if (! $user instanceof User) {
-            return false;
+            return [];
         }
 
-        return CommitteeAccess::canManageFinanceDocuments($user, $activity->id);
+        return $user->hasRole('admin_bgtk')
+            ? self::DOCUMENT_CATEGORIES
+            : CommitteeAccess::manageableDocumentCategories($user, $activity->id);
+    }
+
+    /** @return list<string> */
+    private function reviewableCategories(Request $request, Activity $activity): array
+    {
+        $user = $request->user();
+        if (! $user instanceof User) {
+            return [];
+        }
+
+        return $user->hasRole('admin_bgtk') || ActivityPolicy::hasActiveLeadershipAuthority($user)
+            ? self::DOCUMENT_CATEGORIES
+            : CommitteeAccess::reviewableDocumentCategories($user, $activity->id);
+    }
+
+    /** RAB tidak dibuka untuk Anggota panitia maupun fasilitator. */
+    private function canViewRab(Request $request, Activity $activity): bool
+    {
+        $user = $request->user();
+
+        return $user instanceof User
+            && ($user->hasRole('admin_bgtk')
+                || ActivityPolicy::hasActiveLeadershipAuthority($user)
+                || CommitteeAccess::canViewRab($user, $activity->id));
     }
 
     private function canView(Request $request, Activity $activity): bool
@@ -65,22 +108,9 @@ class ActivitySupportController
         }
 
         return $this->canManage($request, $activity)
-            || $this->canManageFinanceDocuments($request, $activity)
             || CommitteeAccess::canViewOperations($user, $activity->id)
             || CommitteeAccess::isActivityFacilitator($user, $activity->id)
             || ActivityPolicy::hasActiveLeadershipAuthority($user);
-    }
-
-    private function canReview(Request $request, Activity $activity): bool
-    {
-        $user = $request->user();
-        if (! $user instanceof User) {
-            return false;
-        }
-
-        return $user->hasRole('admin_bgtk')
-            || ActivityPolicy::hasActiveLeadershipAuthority($user)
-            || CommitteeAccess::canReviewDocuments($user, $activity->id);
     }
 
     public function index(Request $request, Activity $activity): Response
@@ -95,7 +125,12 @@ class ActivitySupportController
     {
         abort_unless($this->canView($request, $activity), 403);
 
+        $canViewRab = $this->canViewRab($request, $activity);
+        $manageableCategories = $this->manageableCategories($request, $activity);
+        $reviewableCategories = $this->reviewableCategories($request, $activity);
+
         $documents = DB::table('activity_documents')
+            ->when(! $canViewRab, fn ($query) => $query->where('activity_documents.category', '!=', 'rab'))
             ->leftJoin('users', 'users.id', '=', 'activity_documents.uploaded_by')
             ->leftJoin('users as reviewers', 'reviewers.id', '=', 'activity_documents.reviewed_by')
             ->where('activity_documents.activity_id', $activity->id)
@@ -134,10 +169,12 @@ class ActivitySupportController
                 'users.name as creator_name',
             ]);
 
-        $rabItems = DB::table('activity_rab_items')
-            ->where('activity_id', $activity->id)
-            ->orderBy('id')
-            ->get();
+        $rabItems = $canViewRab
+            ? DB::table('activity_rab_items')
+                ->where('activity_id', $activity->id)
+                ->orderBy('id')
+                ->get()
+            : collect();
 
         $minutes = DB::table('activity_minutes')
             ->leftJoin('users', 'users.id', '=', 'activity_minutes.signed_by')
@@ -195,10 +232,15 @@ class ActivitySupportController
             'attendees' => $attendees,
             'staffOptions' => $staffOptions,
             'canManage' => $this->canManage($request, $activity),
-            'canReview' => $this->canReview($request, $activity),
+            'canManageRab' => $this->canManageRab($request, $activity),
+            'canViewRab' => $canViewRab,
+            'canManageRecords' => $this->canManageRecords($request, $activity),
+            'manageableCategories' => $manageableCategories,
+            'reviewableCategories' => $reviewableCategories,
+            'canReview' => $reviewableCategories !== [],
             'canSignMinute' => $request->user()?->hasRole('admin_bgtk') === true
                 || CommitteeAccess::canSignMinute($request->user(), $activity->id),
-            'canManageSpj' => $this->canManageFinanceDocuments($request, $activity),
+            'canManageSpj' => in_array('spj', $manageableCategories, true),
             'canViewLetters' => $request->user()?->hasRole('admin_bgtk') === true
                 || CommitteeAccess::canManageLetters($request->user(), $activity->id),
         ];
@@ -206,9 +248,8 @@ class ActivitySupportController
 
     public function uploadDocument(Request $request, Activity $activity): RedirectResponse
     {
-        $category = (string) $request->input('category');
-        $financeSpj = $this->canManageFinanceDocuments($request, $activity) && $category === 'spj';
-        abort_unless($this->canManage($request, $activity) || $financeSpj, 403);
+        $manageable = $this->manageableCategories($request, $activity);
+        abort_if($manageable === [], 403);
 
         $validated = $request->validate([
             'category' => 'required|in:'.implode(',', self::DOCUMENT_CATEGORIES),
@@ -216,6 +257,11 @@ class ActivitySupportController
             'notes' => 'nullable|string|max:500',
             'file' => 'required|file|max:10240',
         ]);
+        abort_unless(
+            in_array($validated['category'], $manageable, true),
+            403,
+            'Kategori dokumen ini dikelola oleh posisi panitia lain.',
+        );
 
         $file = $request->file('file');
         if (! $file instanceof UploadedFile) {
@@ -290,8 +336,7 @@ class ActivitySupportController
             ->where('activity_id', $activity->id)
             ->firstOrFail();
 
-        $financeSpj = $this->canManageFinanceDocuments($request, $activity) && (string) $row->category === 'spj';
-        abort_unless($this->canManage($request, $activity) || $financeSpj, 403);
+        abort_unless(in_array((string) $row->category, $this->manageableCategories($request, $activity), true), 403);
 
         DB::transaction(function () use ($request, $activity, $row) {
             DB::table('activity_documents')->where('id', $row->id)->delete();
@@ -328,6 +373,7 @@ class ActivitySupportController
             ->where('activity_id', $activity->id)
             ->firstOrFail();
 
+        abort_if((string) $row->category === 'rab' && ! $this->canViewRab($request, $activity), 403);
         abort_unless(Storage::disk('private')->exists((string) $row->path), 404);
 
         DB::table('audit_logs')->insert([
@@ -431,7 +477,8 @@ class ActivitySupportController
 
     public function reviewDocument(Request $request, Activity $activity, int $document): RedirectResponse
     {
-        abort_unless($this->canReview($request, $activity), 403);
+        $reviewable = $this->reviewableCategories($request, $activity);
+        abort_if($reviewable === [], 403);
 
         $validated = $request->validate([
             'review_status' => 'required|in:pending,approved,needs_revision',
@@ -442,6 +489,9 @@ class ActivitySupportController
             ->where('id', $document)
             ->where('activity_id', $activity->id)
             ->firstOrFail();
+        if (! in_array((string) $row->category, $reviewable, true)) {
+            abort(403, 'Dokumen ini ditinjau oleh posisi panitia lain.');
+        }
 
         DB::transaction(function () use ($request, $activity, $row, $validated) {
             DB::table('activity_documents')->where('id', $row->id)->update([
@@ -474,7 +524,7 @@ class ActivitySupportController
 
     public function storeRab(Request $request, Activity $activity): RedirectResponse
     {
-        abort_unless($this->canManage($request, $activity), 403);
+        abort_unless($this->canManageRab($request, $activity), 403, 'RAB hanya dapat disusun oleh Ketua panitia.');
 
         $validated = $request->validate([
             'description' => 'required|string|max:255',
@@ -525,7 +575,7 @@ class ActivitySupportController
 
     public function destroyRab(Request $request, Activity $activity, int $item): RedirectResponse
     {
-        abort_unless($this->canManage($request, $activity), 403);
+        abort_unless($this->canManageRab($request, $activity), 403, 'RAB hanya dapat disusun oleh Ketua panitia.');
 
         $row = DB::table('activity_rab_items')
             ->where('id', $item)
@@ -581,7 +631,7 @@ class ActivitySupportController
 
     public function storeMinute(Request $request, Activity $activity): RedirectResponse
     {
-        abort_unless($this->canManage($request, $activity), 403);
+        abort_unless($this->canManageRecords($request, $activity), 403, 'Berita acara dan daftar hadir dikelola oleh Anggota panitia.');
 
         $validated = $request->validate([
             'type' => 'required|in:notula,berita_acara',
@@ -633,7 +683,7 @@ class ActivitySupportController
 
     public function destroyMinute(Request $request, Activity $activity, int $minute): RedirectResponse
     {
-        abort_unless($this->canManage($request, $activity), 403);
+        abort_unless($this->canManageRecords($request, $activity), 403, 'Berita acara dan daftar hadir dikelola oleh Anggota panitia.');
 
         $row = DB::table('activity_minutes')
             ->where('id', $minute)
@@ -694,7 +744,7 @@ class ActivitySupportController
 
     public function storeAttendee(Request $request, Activity $activity, int $session): RedirectResponse
     {
-        abort_unless($this->canManage($request, $activity), 403);
+        abort_unless($this->canManageRecords($request, $activity), 403, 'Berita acara dan daftar hadir dikelola oleh Anggota panitia.');
 
         $sessionRow = DB::table('class_sessions')
             ->where('id', $session)
@@ -746,7 +796,7 @@ class ActivitySupportController
 
     public function destroyAttendee(Request $request, Activity $activity, int $attendee): RedirectResponse
     {
-        abort_unless($this->canManage($request, $activity), 403);
+        abort_unless($this->canManageRecords($request, $activity), 403, 'Berita acara dan daftar hadir dikelola oleh Anggota panitia.');
 
         $row = DB::table('session_attendees')
             ->join('class_sessions', 'class_sessions.id', '=', 'session_attendees.class_session_id')

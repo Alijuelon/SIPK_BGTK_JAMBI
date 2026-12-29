@@ -68,6 +68,10 @@ class LearningScheduleController extends Controller
         return [
             'activity' => $activity->only(['id', 'title', 'starts_at', 'ends_at']),
             'canManage' => CommitteeAccess::canManageClasses(auth()->user(), $activity->id),
+            'canManageMaterials' => CommitteeAccess::canManageMaterials(auth()->user(), $activity->id),
+            'canDisplayQr' => auth()->user()->hasRole('admin_bgtk')
+                || CommitteeAccess::canDisplayQr(auth()->user(), $activity->id)
+                || CommitteeAccess::isActivityFacilitator(auth()->user(), $activity->id),
             'classes' => $classes,
             'sessions' => $sessions,
             'eligibleParticipants' => $eligibleParticipants,

@@ -275,7 +275,7 @@ class ParticipantController extends Controller
 
     public function review(Request $r, Application $application, ApplicationReviewService $reviews): RedirectResponse
     {
-        $this->authorizeCommitteePositions($application->activity_id, ['ketua', 'anggota']);
+        $this->authorizeCommitteePositions($application->activity_id, ['anggota']);
         $this->ensureUnlocked($application->activity);
         $v = $r->validate([
             'status' => 'required|in:valid,needs_revision,rejected',

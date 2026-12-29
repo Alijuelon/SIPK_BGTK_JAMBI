@@ -45,13 +45,25 @@ import StatCard from '@/components/StatCard.vue';
 import StatusPill from '@/components/StatusPill.vue';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { alertAction, confirmAction } from '@/lib/confirm';
 import { formatRupiah } from '@/lib/status';
 import { useActivityBack } from '@/lib/back';
+import { dateKey } from '@/lib/date';
 
 const activityBack = useActivityBack();
 
 const selectClass =
     'h-11 w-full rounded-input border border-input-border bg-surface px-3 text-body text-ink outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/35 md:h-10';
+
+type FinancePart =
+    | 'ringkasan'
+    | 'rab'
+    | 'anggaran'
+    | 'komitmen'
+    | 'penerima'
+    | 'dokumen'
+    | 'klaim'
+    | 'kehadiran';
 
 const p = withDefaults(
     defineProps<{
@@ -70,6 +82,10 @@ const p = withDefaults(
         canManageFoundation: boolean;
         isReadOnly?: boolean;
         taxStatuses?: { value: string; label: string }[];
+        rabItems?: any[];
+        rabTotal?: number;
+        /** Panel yang ditampilkan; kosong berarti semua. */
+        parts?: FinancePart[];
         embedded?: boolean;
     }>(),
     {
@@ -80,8 +96,15 @@ const p = withDefaults(
         claimWindow: () => ({ opens_at: null, closes_at: null }),
         isReadOnly: false,
         taxStatuses: () => [],
+        rabItems: () => [],
+        rabTotal: 0,
     },
 );
+const showPart = (part: FinancePart) => p.parts?.includes(part) ?? true;
+const embeddedTitle = computed(() => {
+    if (!p.parts) return 'Keuangan';
+    return showPart('rab') ? 'RAB & Pagu' : 'Penerima & Berkas';
+});
 const code = ref(''),
     desc = ref(''),
     ceiling = ref(0),
@@ -93,14 +116,16 @@ const componentLabels: Record<string, string> = {
     honor_fasilitator: 'Honor Fasilitator',
     akomodasi: 'Akomodasi',
 };
-const warningText = computed(() =>
-    (p.estimate?.warnings ?? [])
-        .join(' ')
-        .replace(
-            /\b(umum|uang_harian|transport|honor_fasilitator|akomodasi)\b/g,
-            (m: string) => componentLabels[m] ?? m,
-        ),
-);
+const showWarning = (title: string, errors: Record<string, string>) =>
+    void alertAction(
+        Object.values(errors)
+            .join('\n')
+            .replace(
+                /\b(uang_harian|honor_fasilitator)\b/g,
+                (m: string) => componentLabels[m] ?? m,
+            ),
+        title,
+    );
 const budgetOpen = ref(false);
 const budgetBusy = ref(false);
 const resetBudget = () => {
@@ -140,6 +165,11 @@ const save = () => {
 const check = (id: number) =>
     router.post(
         `/kegiatan/${p.activity.id}/keuangan/usulan/${id}/cek-komitmen`,
+        {},
+        {
+            preserveScroll: true,
+            onError: (errors) => showWarning('Komitmen belum dapat dibuat', errors),
+        },
     );
 const verify = (id: number, status: string) =>
     router.patch(
@@ -210,8 +240,27 @@ const submitRecipient = () => {
         },
     );
 };
-const validateBudget = () =>
-    router.post(`/kegiatan/${p.activity.id}/validasi-anggaran`);
+const validating = ref(false);
+const validateBudget = async () => {
+    const ok = await confirmAction({
+        title: 'Validasi pagu kegiatan ini?',
+        description: `Total pagu ${formatRupiah(p.budgetSummary.ceiling)}, total RAB ${formatRupiah(p.rabTotal)}. Setelah tervalidasi, kegiatan draf yang datanya lengkap otomatis diajukan ke Pimpinan.`,
+        confirmLabel: 'Validasi Pagu',
+    });
+
+    if (!ok) return;
+
+    validating.value = true;
+    router.post(
+        `/kegiatan/${p.activity.id}/validasi-anggaran`,
+        {},
+        {
+            preserveScroll: true,
+            onError: (errors) => showWarning('Pagu belum dapat divalidasi', errors),
+            onFinish: () => (validating.value = false),
+        },
+    );
+};
 const nominativeHref = computed(
     () => `/kegiatan/${p.activity.id}/keuangan/nominatif`,
 );
@@ -383,6 +432,12 @@ const recipientTypeLabels: Record<string, string> = {
 const profileDoc = ref<any | null>(null);
 const claimDoc = ref<any | null>(null);
 
+const rabColumns: DataTableColumn[] = [
+    { key: 'description', label: 'Uraian' },
+    { key: 'volume', label: 'Volume', align: 'right' },
+    { key: 'unit_price', label: 'Harga Satuan', align: 'right' },
+    { key: 'total', label: 'Total', align: 'right' },
+];
 const budgetColumns: DataTableColumn[] = [
     { key: 'account_code', label: 'Akun' },
     { key: 'component_type', label: 'Komponen' },
@@ -436,7 +491,7 @@ const attendeeColumns: DataTableColumn[] = [
             :back-href="
                 embedded ? undefined : activityBack(activity.id, 'keuangan')
             "
-            :title="embedded ? 'Keuangan' : `Keuangan — ${activity.title}`"
+            :title="embedded ? embeddedTitle : `Keuangan — ${activity.title}`"
             description="Fondasi pagu, cek komitmen, verifikasi data penerima, dan alur klaim."
             :icon="WalletCards"
         >
@@ -449,7 +504,7 @@ const attendeeColumns: DataTableColumn[] = [
                 :tone="activity.budget_validated_at ? 'green' : 'amber'"
             />
             <Button
-                v-if="canManageFoundation"
+                v-if="canManageFoundation && showPart('anggaran')"
                 type="button"
                 size="sm"
                 @click="openBudget"
@@ -458,9 +513,14 @@ const attendeeColumns: DataTableColumn[] = [
                 Tambah Akun Anggaran
             </Button>
             <Button
-                v-if="canManageFoundation && !activity.budget_validated_at"
+                v-if="
+                    canManageFoundation &&
+                    showPart('anggaran') &&
+                    !activity.budget_validated_at
+                "
                 type="button"
                 size="sm"
+                :disabled="validating"
                 @click="validateBudget"
             >
                 <BadgeCheck
@@ -471,6 +531,7 @@ const attendeeColumns: DataTableColumn[] = [
                 Validasi Pagu
             </Button>
             <Link
+                v-if="!parts"
                 :href="nominativeHref"
                 :class="buttonVariants({ variant: 'secondary', size: 'sm' })"
             >
@@ -482,6 +543,7 @@ const attendeeColumns: DataTableColumn[] = [
                 Daftar Nominatif
             </Link>
             <a
+                v-if="!parts"
                 :href="`/kegiatan/${activity.id}/keuangan/spj/bundel`"
                 :class="buttonVariants({ variant: 'secondary', size: 'sm' })"
             >
@@ -514,7 +576,10 @@ const attendeeColumns: DataTableColumn[] = [
             </div>
         </Panel>
 
-        <section class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <section
+            v-if="showPart('ringkasan')"
+            class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
+        >
             <StatCard
                 label="Pagu"
                 :value="formatRupiah(budgetSummary.ceiling)"
@@ -541,7 +606,7 @@ const attendeeColumns: DataTableColumn[] = [
             />
         </section>
 
-        <Panel class="mt-4">
+        <Panel v-if="showPart('klaim')" class="mt-4">
             <div
                 class="card-surface flex flex-wrap items-center justify-between gap-2"
             >
@@ -640,7 +705,59 @@ const attendeeColumns: DataTableColumn[] = [
             </form>
         </FormModal>
 
-        <Panel class="mt-4">
+        <Panel v-if="showPart('rab')" class="mt-4">
+            <div class="card-surface">
+                <CardHeader
+                    title="RAB dari Ketua panitia"
+                    subtitle="Cocokkan rincian ini dengan pagu dan akun sebelum menekan Validasi Pagu."
+                    :icon="ReceiptText"
+                />
+                <DataTable
+                    :columns="rabColumns"
+                    :rows="rabItems"
+                    search-placeholder="Cari rincian RAB..."
+                    empty-title="Belum ada rincian RAB"
+                    empty-description="Rincian RAB yang disusun Ketua panitia akan tampil di sini."
+                >
+                    <template #cell-description="{ row }">
+                        <p class="font-semibold text-ink">
+                            {{ row.description }}
+                        </p>
+                        <p v-if="row.notes" class="text-small text-ink-muted">
+                            {{ row.notes }}
+                        </p>
+                    </template>
+                    <template #cell-volume="{ row }">
+                        {{ Number(row.volume) }} {{ row.unit ?? '' }}
+                    </template>
+                    <template #cell-unit_price="{ row }">
+                        {{ formatRupiah(Number(row.unit_price)) }}
+                    </template>
+                    <template #cell-total="{ row }">
+                        <strong class="text-ink">{{
+                            formatRupiah(Number(row.total))
+                        }}</strong>
+                    </template>
+                </DataTable>
+                <p
+                    v-if="rabItems.length"
+                    class="text-body mt-3 font-semibold text-ink"
+                >
+                    Total RAB {{ formatRupiah(rabTotal) }}
+                    <span
+                        :class="
+                            rabTotal > Number(budgetSummary.ceiling)
+                                ? 'text-danger'
+                                : 'text-ink-secondary'
+                        "
+                    >
+                        dari pagu {{ formatRupiah(budgetSummary.ceiling) }}
+                    </span>
+                </p>
+            </div>
+        </Panel>
+
+        <Panel v-if="showPart('anggaran')" class="mt-4">
             <div class="card-surface">
                 <CardHeader title="Ringkasan akun" :icon="Landmark" />
                 <DataTable
@@ -701,12 +818,12 @@ const attendeeColumns: DataTableColumn[] = [
             </div>
         </Panel>
 
-        <Panel class="mt-4">
+        <Panel v-if="showPart('komitmen')" class="mt-4">
             <div class="card-surface">
                 <CardHeader title="Cek Komitmen Penetapan" :icon="ListChecks" />
                 <p class="text-body text-ink-secondary">
                     Estimasi {{ formatRupiah(estimate.total) }} untuk
-                    {{ selectedCount }} peserta. {{ warningText }}
+                    {{ selectedCount }} peserta.
                 </p>
                 <DataTable
                     :columns="proposalColumns"
@@ -754,7 +871,7 @@ const attendeeColumns: DataTableColumn[] = [
             </div>
         </Panel>
 
-        <Panel class="mt-4">
+        <Panel v-if="showPart('penerima')" class="mt-4">
             <div class="card-surface">
                 <CardHeader
                     title="Data Penerima"
@@ -842,7 +959,7 @@ const attendeeColumns: DataTableColumn[] = [
             </div>
         </Panel>
 
-        <Panel id="verifikasi-spj" class="mt-4">
+        <Panel v-if="showPart('dokumen')" id="verifikasi-spj" class="mt-4">
             <div class="card-surface">
                 <CardHeader
                     title="Verifikasi dokumen peserta"
@@ -913,7 +1030,7 @@ const attendeeColumns: DataTableColumn[] = [
             </div>
         </Panel>
 
-        <Panel id="klaim" class="mt-4">
+        <Panel v-if="showPart('klaim')" id="klaim" class="mt-4">
             <div class="card-surface">
                 <CardHeader
                     title="Klaim Transport"
@@ -994,7 +1111,7 @@ const attendeeColumns: DataTableColumn[] = [
             </div>
         </Panel>
 
-        <Panel id="spj" class="mt-4">
+        <Panel v-if="showPart('komitmen')" id="spj" class="mt-4">
             <div class="card-surface">
                 <CardHeader
                     title="Riwayat Komitmen"
@@ -1021,14 +1138,14 @@ const attendeeColumns: DataTableColumn[] = [
                     </template>
                     <template #cell-created_at="{ row }">
                         <span class="tabular-nums">{{
-                            String(row.created_at ?? '').slice(0, 10)
+                            dateKey(String(row.created_at ?? ''))
                         }}</span>
                     </template>
                 </DataTable>
             </div>
         </Panel>
 
-        <Panel class="mt-4">
+        <Panel v-if="showPart('kehadiran')" class="mt-4">
             <div class="card-surface">
                 <CardHeader
                     title="Kehadiran Panitia & Narasumber"

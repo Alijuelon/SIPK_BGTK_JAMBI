@@ -150,8 +150,15 @@ const props = defineProps<{
     canApproveFinalReport: boolean;
     canReturnFinalReport: boolean;
     canApproveSpj: boolean;
+    /** Panel yang ditampilkan; kosong berarti semua. */
+    parts?: ('kelulusan' | 'laporan')[];
     embedded?: boolean;
 }>();
+
+const showGraduation = computed(
+    () => props.parts?.includes('kelulusan') ?? true,
+);
+const showReport = computed(() => props.parts?.includes('laporan') ?? true);
 
 const selectClass =
     'h-11 w-full rounded-input border border-input-border bg-surface px-3 text-body text-ink outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/35 md:h-10';
@@ -164,14 +171,8 @@ const backHref = computed(() => {
     if (dari === 'kegiatan') return '/panitia/kegiatan';
     if (dari === 'monitoring') return '/admin-bgtk/monitoring';
     if (dari === 'rekap') return '/pimpinan/arsip';
-    const panitiaContext = (
-        page.props as { panitiaContext?: { position?: string | null } | null }
-    ).panitiaContext;
-    if (panitiaContext?.position === 'ketua') {
-        return `/panitia/ketua/kegiatan/${props.activity.id}`;
-    }
-    if (props.permissions.position === 'ketua') {
-        return `/panitia/ketua/kegiatan/${props.activity.id}`;
+    if (props.permissions.position) {
+        return `/panitia/kegiatan/${props.activity.id}?menu=kelulusan`;
     }
     return '/panitia';
 });
@@ -548,7 +549,9 @@ const submitReturnFinal = () => {
             :compact="embedded"
             :title="
                 embedded
-                    ? 'Penetapan Kelulusan'
+                    ? showGraduation
+                        ? 'Penetapan Kelulusan'
+                        : 'Laporan Akhir'
                     : `Penetapan Kelulusan — ${activity.title}`
             "
             :description="`Ambang kelulusan: Kehadiran ≥ ${activity.minimum_attendance}% dan Nilai Akhir ≥ ${activity.passing_score}. Posisi Anda: ${(permissions.position ?? '-').toUpperCase()}.`"
@@ -708,12 +711,13 @@ const submitReturnFinal = () => {
                 <section
                     id="laporan-akhir"
                     v-if="
-                        canSubmitFinalReport ||
-                        canUploadFinalReport ||
-                        canApproveInternalFinalReport ||
-                        canApproveFinalReport ||
-                        canApproveSpj ||
-                        finalReport.status
+                        showReport &&
+                        (canSubmitFinalReport ||
+                            canUploadFinalReport ||
+                            canApproveInternalFinalReport ||
+                            canApproveFinalReport ||
+                            canApproveSpj ||
+                            finalReport.status)
                     "
                     class="border-t border-border pt-4"
                 >
@@ -878,12 +882,13 @@ const submitReturnFinal = () => {
 
                 <section
                     v-if="
-                        permissions.can_decide ||
-                        permissions.can_finalize ||
-                        permissions.can_reopen ||
-                        permissions.can_submit_certificates ||
-                        permissions.can_forward_to_finance ||
-                        permissions.can_transition_status
+                        showGraduation &&
+                        (permissions.can_decide ||
+                            permissions.can_finalize ||
+                            permissions.can_reopen ||
+                            permissions.can_submit_certificates ||
+                            permissions.can_forward_to_finance ||
+                            permissions.can_transition_status)
                     "
                     class="border-t border-border pt-4"
                 >
@@ -908,7 +913,11 @@ const submitReturnFinal = () => {
                                         : permissions.can_finalize ||
                                             permissions.can_reopen
                                           ? 'Finalisasi atau buka kembali kelulusan oleh PJ.'
-                                          : 'Mode baca saja.'
+                                          : permissions.can_submit_certificates
+                                            ? summary.is_finalized
+                                                ? 'Ajukan e-sertifikat peserta lulus untuk ditandatangani Pimpinan.'
+                                                : 'E-sertifikat dapat diterbitkan setelah kelulusan ditetapkan Ketua dan disahkan PJ.'
+                                            : 'Mode baca saja.'
                                 }}
                             </p>
                         </div>
@@ -1074,7 +1083,7 @@ const submitReturnFinal = () => {
             </div>
         </Panel>
 
-        <Panel>
+        <Panel v-if="showGraduation">
             <div class="card-surface space-y-4">
                 <section>
                     <CardHeader title="Daftar Peserta Aktif" :icon="Users">

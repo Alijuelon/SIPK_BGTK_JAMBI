@@ -29,7 +29,7 @@ import Panel from '@/components/Panel.vue';
 import StatCard from '@/components/StatCard.vue';
 import StatusPill from '@/components/StatusPill.vue';
 import { Button, buttonVariants } from '@/components/ui/button';
-import { formatRupiah } from '@/lib/status';
+import { formatRupiah, formatStatusLabel } from '@/lib/status';
 import { useActivityBack } from '@/lib/back';
 import { confirmAction } from '@/lib/confirm';
 
@@ -51,11 +51,29 @@ const props = defineProps<{
     activity: any;
     list: any | null;
     items: Item[];
+    /** Hal yang membuat dokumen belum sah atau tidak sesuai data terbaru. */
+    documentNotices?: string[];
     estimate: any;
     taxRules: any[];
     canManage?: boolean;
     isReadOnly?: boolean;
+    /** Bagian ruang kerja panitia; kosong berarti halaman lengkap. */
+    view?: 'nominatif' | 'pencairan';
+    embedded?: boolean;
 }>();
+
+const showDrafting = computed(() => props.view !== 'pencairan');
+const showPayment = computed(() => props.view !== 'nominatif');
+const heading = computed(() => {
+    if (!props.embedded) return `Daftar Nominatif — ${props.activity.title}`;
+    return props.view === 'pencairan' ? 'Pencairan & Arsip' : 'Nominatif & Kuitansi';
+});
+
+const documentFormats = computed(() => {
+    if (props.view === 'nominatif') return ['nominatif', 'kuitansi', 'spd', 'daftar_hadir'];
+    if (props.view === 'pencairan') return ['spp', 'spm'];
+    return ['spd', 'kuitansi', 'daftar_hadir', 'nominatif', 'spp', 'spm'];
+});
 
 const status = computed<string>(() => props.list?.status ?? 'draft');
 const generate = async () => {
@@ -105,21 +123,22 @@ const uploadPaymentProof = () => {
 </script>
 
 <template>
-    <Head :title="`Nominatif — ${activity.title}`" />
+    <Head v-if="!embedded" :title="`Nominatif — ${activity.title}`" />
     <div>
         <PageHeader
-            :back-href="activityBack(activity.id, 'nominatif')"
-            :title="`Daftar Nominatif — ${activity.title}`"
+            :compact="embedded"
+            :back-href="embedded ? undefined : activityBack(activity.id, 'nominatif')"
+            :title="heading"
             :description="`Tahun anggaran ${activity.fiscal_year ?? '-'} · Kode MAK ${activity.mak_code ?? '-'} · Ref SINDE ${activity.sinde_reference ?? '-'}`"
             :icon="FileSpreadsheet"
         >
             <StatusPill :status="status" />
-            <Button v-if="canManage && (!list || ['draft', 'returned'].includes(status))" type="button" size="sm" @click="generate">
+            <Button v-if="canManage && showDrafting && (!list || ['draft', 'returned'].includes(status))" type="button" size="sm" @click="generate">
                 <Plus class="size-3.5" stroke-width="1.75" aria-hidden="true" />
                 {{ list ? 'Buat Ulang Nominatif' : 'Buat Nominatif' }}
             </Button>
             <a
-                v-if="list"
+                v-if="list && showPayment"
                 :href="`/kegiatan/${activity.id}/keuangan/nominatif/export-sakti`"
                 :class="buttonVariants({ variant: 'secondary', size: 'sm' })"
             >
@@ -127,6 +146,7 @@ const uploadPaymentProof = () => {
                 Ekspor SAKTI
             </a>
             <Link
+                v-if="!embedded"
                 :href="`/kegiatan/${activity.id}/keuangan`"
                 :class="buttonVariants({ variant: 'secondary', size: 'sm' })"
             >
@@ -152,6 +172,18 @@ const uploadPaymentProof = () => {
             </div>
         </Panel>
 
+        <Panel v-if="documentNotices?.length" class="mt-3">
+            <div class="card-surface border border-warning/40 bg-tag-amber-bg" role="status">
+                <p class="flex items-center gap-1.5 text-body font-semibold text-ink">
+                    <TriangleAlert class="size-4" stroke-width="1.75" aria-hidden="true" />
+                    Periksa sebelum mencetak dokumen
+                </p>
+                <ul class="mt-1 list-disc space-y-1 pl-5 text-small text-ink-secondary">
+                    <li v-for="notice in documentNotices" :key="notice">{{ notice }}</li>
+                </ul>
+            </div>
+        </Panel>
+
         <Panel v-if="list" class="mt-4">
             <div class="card-surface">
                 <CardHeader
@@ -160,11 +192,11 @@ const uploadPaymentProof = () => {
                     :icon="ShieldCheck"
                 />
                 <div class="flex flex-wrap items-center gap-2">
-                    <Button v-if="canManage && ['draft', 'returned'].includes(status)" type="button" size="sm" @click="transition('verified')">
+                    <Button v-if="canManage && showDrafting && ['draft', 'returned'].includes(status)" type="button" size="sm" @click="transition('verified')">
                         <BadgeCheck class="size-3.5" stroke-width="1.75" aria-hidden="true" />
                         Verifikasi Keuangan
                     </Button>
-                    <Button v-if="canManage && status === 'verified'" type="button" size="sm" @click="transition('paid')">
+                    <Button v-if="canManage && showPayment && status === 'verified'" type="button" size="sm" @click="transition('paid')">
                         <BadgeCheck class="size-3.5" stroke-width="1.75" aria-hidden="true" />
                         Tandai Dibayar
                     </Button>
@@ -182,7 +214,7 @@ const uploadPaymentProof = () => {
 
                 <div class="mt-4 flex flex-wrap gap-2">
                     <a
-                        v-for="format in ['spd', 'kuitansi', 'daftar_hadir', 'nominatif', 'spp', 'spm']"
+                        v-for="format in documentFormats"
                         :key="format"
                         :href="`/kegiatan/${activity.id}/keuangan/nominatif/${list.id}/dokumen/${format}`"
                         target="_blank"
@@ -204,6 +236,7 @@ const uploadPaymentProof = () => {
                         }}
                     </a>
                     <a
+                        v-if="showPayment"
                         :href="`/kegiatan/${activity.id}/keuangan/spj/bundel`"
                         :class="buttonVariants({ variant: 'secondary', size: 'sm' })"
                     >
@@ -212,11 +245,9 @@ const uploadPaymentProof = () => {
                     </a>
                 </div>
 
-                <div class="mt-4 rounded-input border border-border p-3">
+                <div v-if="showPayment" class="mt-4 rounded-input border border-border p-3">
                     <p class="text-small font-semibold text-ink">Bukti Pembayaran (Transfer / SP2D)</p>
                     <p class="mt-1 text-small text-ink-muted">
-                        <span v-if="list.spp_number">SPP: {{ list.spp_number }} · </span>
-                        <span v-if="list.spm_number">SPM: {{ list.spm_number }} · </span>
                         <span v-if="list.transfer_date">Tanggal transfer: {{ list.transfer_date }} · </span>
                         <span v-if="list.payment_reference">Referensi: {{ list.payment_reference }} · </span>
                         <span v-if="list.payment_proof_name">Berkas: {{ list.payment_proof_name }}</span>
@@ -266,7 +297,18 @@ const uploadPaymentProof = () => {
             </div>
         </Panel>
 
-        <Panel class="mt-4">
+        <Panel v-if="!list && !showDrafting" class="mt-4">
+            <div class="card-surface">
+                <EmptyState
+                    bare
+                    title="Belum ada yang dapat dicairkan"
+                    description="Buat dan verifikasi daftar nominatif di tab Nominatif & Kuitansi terlebih dahulu."
+                    :icon="Banknote"
+                />
+            </div>
+        </Panel>
+
+        <Panel v-if="showDrafting" class="mt-4">
             <div class="card-surface">
                 <CardHeader title="Rincian Nominatif" :icon="FileSpreadsheet" />
                 <EmptyState
@@ -321,7 +363,7 @@ const uploadPaymentProof = () => {
                         <tbody>
                             <tr v-for="item in items" :key="item.id" class="border-b border-border last:border-0">
                                 <td class="px-3 py-3 text-body text-ink">{{ item.name ?? item.user_id }}</td>
-                                <td class="px-3 py-3 text-body text-ink-secondary">{{ item.recipient_type }}</td>
+                                <td class="px-3 py-3 text-body text-ink-secondary">{{ formatStatusLabel(item.recipient_type) }}</td>
                                 <td class="px-3 py-3 text-right text-body tabular-nums text-ink">{{ formatRupiah(item.gross_amount) }}</td>
                                 <td class="px-3 py-3 text-right text-body tabular-nums text-ink">{{ formatRupiah(item.tax_amount) }}</td>
                                 <td class="px-3 py-3 text-right text-body font-semibold tabular-nums text-ink">{{ formatRupiah(item.net_amount) }}</td>

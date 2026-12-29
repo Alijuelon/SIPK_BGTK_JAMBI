@@ -94,7 +94,7 @@ it('verifies documents per file with revision cycle, resubmission and notificati
     Storage::fake('private');
 
     $activity = lifecycleActivity();
-    $panitia = lifecyclePanitia($activity);
+    $panitia = lifecyclePanitia($activity, 'anggota');
     $foreignPanitia = lifecyclePanitia(lifecycleActivity());
     $otherPeserta = User::factory()->create(['is_active' => true]);
     $otherPeserta->roles()->create(['role' => 'peserta']);

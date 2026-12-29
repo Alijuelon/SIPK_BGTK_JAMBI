@@ -10,7 +10,7 @@ use Tests\TestCase;
 
 uses(TestCase::class, RefreshDatabase::class);
 
-it('shows only the six requested menus for PJ in an activity', function () {
+it('shows the three requested tabs for PJ in an activity', function () {
     $this->seed(DatabaseSeeder::class);
     $pj = User::where('email', 'panitia.pj@sipk.test')->firstOrFail();
     $activity = Activity::where('code', 'KEG-2026-001')->firstOrFail();
@@ -18,13 +18,10 @@ it('shows only the six requested menus for PJ in an activity', function () {
     $this->actingAs($pj)->get("/panitia/kegiatan/{$activity->id}")
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->has('menus', 6)
-            ->where('menus.0.label', 'Daftar Semua Kegiatan')
-            ->where('menus.1.label', 'Monitoring Kinerja Panitia')
-            ->where('menus.2.label', 'Validasi Rencana Kegiatan')
-            ->where('menus.3.label', 'Paraf / Validasi Kelulusan & Laporan')
-            ->where('menus.4.label', 'Rekap Evaluasi Penyelenggaraan')
-            ->where('menus.5.label', 'Arsip Kegiatan'));
+            ->has('menus', 3)
+            ->where('menus.0.label', 'Ringkasan & Persetujuan Awal')
+            ->where('menus.1.label', 'Monitoring Pelaksanaan')
+            ->where('menus.2.label', 'Pengesahan Akhir'));
 });
 
 it('shows the Ketua workflows in one activity navigation', function () {
@@ -41,14 +38,12 @@ it('shows the Ketua workflows in one activity navigation', function () {
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->where('menu', 'pengaturan')
-            ->has('menus', 7)
+            ->where('sectionKey', 'rencana')
+            ->has('menus', 4)
             ->where('menus.0.key', 'pengaturan')
-            ->where('menus.1.key', 'tim')
-            ->where('menus.2.key', 'peserta')
-            ->where('menus.3.key', 'pembelajaran')
-            ->where('menus.4.key', 'kelulusan')
-            ->where('menus.5.key', 'laporan-akhir')
-            ->where('menus.6.key', 'presensi'));
+            ->where('menus.1.key', 'peserta')
+            ->where('menus.2.key', 'monitoring-kelas')
+            ->where('menus.3.key', 'pengesahan'));
 
     $this->actingAs($ketua)->get("/panitia/kegiatan/{$activity->id}?menu=tim")
         ->assertInertia(fn (Assert $page) => $page
@@ -66,7 +61,7 @@ it('shows the Ketua workflows in one activity navigation', function () {
             ->component('Panitia/ActivityDetail')
             ->where('section.activity.quota', $activity->quota)
             ->where('section.rabTotal', 20000)
-            ->where('section.canManage', true));
+            ->where('section.canManageRab', true));
 
     $this->actingAs($ketua)->get("/panitia/kegiatan/{$activity->id}?menu=peserta")
         ->assertInertia(fn (Assert $page) => $page->where('section.canManageParticipants', true));

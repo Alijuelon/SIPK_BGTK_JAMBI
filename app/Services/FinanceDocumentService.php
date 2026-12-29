@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Activity;
+use App\Support\OfficeIdentity;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -12,9 +13,9 @@ use Illuminate\Support\Facades\DB;
  * Daftar Hadir, dan Daftar Nominatif Penerimaan) mengikuti template resmi
  * yang diberikan Keuangan pada 2026-12-24.
  *
- * Data yang belum tersedia di master (mis. NIP PPK/Bendahara, alamat BGTK,
- * kode satker) ditampilkan sebagai "-" atau dapat diatur lewat system_settings:
- * bgtk_province, bgtk_address, bgtk_city, bgtk_unit_code.
+ * Identitas balai dan nama PPK/PPSPM/Bendahara dibaca dari OfficeIdentity
+ * (menu Identitas Balai). Nama yang belum diisi dicetak sebagai garis kosong
+ * untuk ditulis tangan, bukan diganti nama panitia lain.
  */
 class FinanceDocumentService
 {
@@ -42,12 +43,12 @@ class FinanceDocumentService
             default => '',
         };
 
-        return $this->wrapHtml($body);
+        return $this->wrapHtml($body, $format === 'nominatif');
     }
 
-    private function wrapHtml(string $body): string
+    private function wrapHtml(string $body, bool $landscape = false): string
     {
-        $css = '@page{margin:14mm 12mm}'
+        $css = '@page{margin:14mm 12mm'.($landscape ? ';size:a4 landscape' : '').'}'
             .'body{font-family:"DejaVu Sans",sans-serif;font-size:9.5px;color:#111827;line-height:1.35}'
             .'h1,h2,h3{margin:0;text-align:center}'
             .'.kop{text-align:center;font-weight:bold;line-height:1.25;border-bottom:1.5px solid #111827;padding-bottom:5px;margin-bottom:8px}'
@@ -71,13 +72,6 @@ class FinanceDocumentService
             .'.checkbox{letter-spacing:1px}';
 
         return '<!doctype html><html lang="id"><head><meta charset="utf-8"><style>'.$css.'</style></head><body>'.$body.'</body></html>';
-    }
-
-    private function setting(string $key): string
-    {
-        $value = SystemSettingService::get($key);
-
-        return is_string($value) ? trim($value) : '';
     }
 
     private function e(mixed $value): string
@@ -164,35 +158,33 @@ class FinanceDocumentService
 
     private function header(Activity $activity): string
     {
-        $province = $this->setting('bgtk_province') ?: (string) ($activity->region ?: '-');
-        $address = $this->setting('bgtk_address') ?: '-';
+        $province = OfficeIdentity::get('province') ?: '-';
+        $address = OfficeIdentity::get('address');
 
         return '<div class="kop">'
             .'<div class="instansi">KEMENTERIAN PENDIDIKAN DASAR DAN MENENGAH</div>'
-            .'<div class="unit">BALAI GURU DAN TENAGA KEPENDIDIKAN PROVINSI '.$this->e($province).'</div>'
+            .'<div class="unit">BALAI GURU DAN TENAGA KEPENDIDIKAN PROVINSI '.$this->e(mb_strtoupper($province)).'</div>'
             .'<div class="alamat">'.$this->e($address).'</div>'
             .'</div>';
     }
 
     /**
-     * @return array{name: string, nip: string, id: ?string}
+     * Bendahara mengikuti Identitas Balai; bila kosong, Panitia Keuangan
+     * kegiatan yang memang menjalankan pembayaran (D63).
+     *
+     * @return array{name: string, nip: string}
      */
-    private function official(string $role, ?string $position = null): array
+    private function treasurer(Activity $activity): array
     {
-        $query = DB::table('users')
-            ->join('user_roles', 'user_roles.user_id', '=', 'users.id')
-            ->where('user_roles.role', $role)
-            ->where('users.is_active', true);
-        if ($position !== null) {
-            $query->where('users.leadership_position', $position);
-        }
-        $user = $query->select('users.id', 'users.name')->first();
-        if (! $user) {
-            return ['name' => '-', 'nip' => '-', 'id' => null];
-        }
-        $nip = DB::table('gtk_profiles')->where('user_id', $user->id)->value('nip');
+        return OfficeIdentity::get('treasurer_name') !== ''
+            ? OfficeIdentity::official('treasurer')
+            : $this->committeeByPosition($activity, ['keuangan']);
+    }
 
-        return ['name' => (string) $user->name, 'nip' => $nip ? (string) $nip : '-', 'id' => (string) $user->id];
+    /** Tanggal terbit tetap: saat diverifikasi, atau saat daftar dibuat. */
+    private function issueDate(\stdClass $listRow): string
+    {
+        return $this->tanggal($listRow->verified_at ?? $listRow->created_at ?? now());
     }
 
     /**
@@ -240,24 +232,6 @@ class FinanceDocumentService
      */
     private function profile(\stdClass $item, Activity $activity): array
     {
-        $isPeserta = (string) ($item->recipient_type ?? '') === 'peserta';
-        $base = [
-            'name' => (string) ($item->name ?? ''),
-            'nip' => null,
-            'nuptk' => null,
-            'jabatan' => null,
-            'pangkat' => null,
-            'instansi' => null,
-            'region' => null,
-            'phone' => null,
-            'bank' => null,
-            'account' => null,
-            'npwp' => null,
-        ];
-        if (! $isPeserta) {
-            return $base;
-        }
-
         $userId = (string) $item->user_id;
         $gtk = DB::table('gtk_profiles')->where('user_id', $userId)->first();
         $appProfile = null;
@@ -286,10 +260,10 @@ class FinanceDocumentService
             'name' => (string) ($item->name ?? ''),
             'nip' => $gtk->nip ?? null,
             'nuptk' => $gtk->nuptk ?? null,
-            'jabatan' => $gtk->employment_status ?? null,
+            'jabatan' => ($gtk->position ?? null) ?: ((string) ($item->recipient_type ?? '') === 'fasilitator' ? 'Fasilitator' : null),
             'pangkat' => $gtk->rank_grade ?? ($appProfile->grade ?? null),
             'instansi' => $school->name ?? ($appProfile->school ?? null),
-            'region' => $school->region_name ?? ($appProfile->region ?? ($activity->region ?? null)),
+            'region' => $school->region_name ?? ($appProfile->region ?? null),
             'phone' => DB::table('users')->where('id', $userId)->value('phone'),
             'bank' => $financial->bank_name ?? null,
             'account' => $financial->account_number_masked ?? null,
@@ -338,9 +312,15 @@ class FinanceDocumentService
     private function spdNumber(Activity $activity, \stdClass $item): string
     {
         $year = (int) ($activity->fiscal_year ?: now()->format('Y'));
-        $unit = $this->setting('bgtk_unit_code') ?: '-';
+        $unit = OfficeIdentity::get('unit_code');
 
-        return $this->spdSequence($item).'/B7.'.$unit.'/KU.01.02/'.$year;
+        return $this->spdSequence($item).'/B7.'.($unit !== '' ? $unit : '-').'/KU.01.02/'.$year;
+    }
+
+    /** Nomor lokal, sepola dengan nomor bukti kuitansi; nomor resmi tetap dari SAKTI. */
+    private function localNumber(string $prefix, Activity $activity, \stdClass $listRow): string
+    {
+        return $prefix.'/'.((int) ($activity->fiscal_year ?: now()->format('Y'))).'/'.str_pad((string) $listRow->id, 4, '0', STR_PAD_LEFT);
     }
 
     private function kuitansiNumber(Activity $activity, \stdClass $listRow, \stdClass $item): string
@@ -351,23 +331,26 @@ class FinanceDocumentService
     }
 
     /**
-     * @return array{number: string, date: string}
+     * @return array{label: string, number: string, date: string}
      */
     private function suratTugas(Activity $activity, \stdClass $item): array
     {
         $row = DB::table('tte_documents')
             ->where('activity_id', $activity->id)
-            ->where('doc_type', 'surat_tugas')
-            ->when(! empty($item->user_id), fn ($q) => $q->where('user_id', $item->user_id))
+            ->whereIn('doc_type', ['surat_tugas', 'surat_pemanggilan', 'surat_permohonan_narasumber'])
+            ->where('user_id', $item->user_id)
+            ->where('tte_status', '!=', 'revoked')
+            ->orderByRaw("CASE WHEN doc_type = 'surat_tugas' THEN 0 ELSE 1 END")
             ->latest('id')
             ->first();
         if (! $row) {
-            return ['number' => '-', 'date' => '-'];
+            return ['label' => 'Surat Tugas Nomor', 'number' => '-', 'date' => '-'];
         }
 
         return [
+            'label' => ['surat_tugas' => 'Surat Tugas Nomor', 'surat_pemanggilan' => 'Surat Pemanggilan Nomor'][$row->doc_type] ?? 'Surat Permohonan Narasumber Nomor',
             'number' => (string) ($row->document_number ?: ($row->sinde_number ?: '-')),
-            'date' => $this->tanggal($row->created_at ?? null),
+            'date' => $this->tanggal($row->submitted_at ?? $row->created_at ?? null),
         ];
     }
 
@@ -376,21 +359,21 @@ class FinanceDocumentService
      */
     private function renderSpd(Activity $activity, \stdClass $listRow, Collection $items): string
     {
-        $province = $this->setting('bgtk_province') ?: (string) ($activity->region ?: '-');
-        $city = $this->setting('bgtk_city') ?: (string) ($activity->region ?: '-');
-        $address = $this->setting('bgtk_address') ?: '-';
-        $ppk = $this->committeeByPosition($activity, ['keuangan', 'ketua', 'pj']);
+        $province = OfficeIdentity::get('province') ?: '-';
+        $city = OfficeIdentity::get('city') ?: '-';
+        $address = OfficeIdentity::get('address');
+        $ppk = OfficeIdentity::official('ppk');
         $days = max(1, $activity->starts_at->diffInDays($activity->ends_at) + 1);
         $online = strtolower((string) $activity->mode) === 'daring';
         $mak = (string) ($activity->mak_code ?: '-');
-        $issueDate = $this->tanggal(now());
+        $issueDate = $this->issueDate($listRow);
 
         $html = '';
         foreach ($items as $item) {
             $profile = $this->profile($item, $activity);
             $st = $this->suratTugas($activity, $item);
             $nomor = $this->spdNumber($activity, $item);
-            $berangkat = (string) ($profile['region'] ?: ($activity->region ?: '-'));
+            $berangkat = (string) ($profile['region'] ?: '-');
             $tujuan = (string) ($activity->location ?: '-');
             $transport = $online ? 'Daring' : 'Angkutan Darat';
             $unitKerja = (string) ($profile['instansi'] ?: '-');
@@ -420,7 +403,7 @@ class FinanceDocumentService
                 .'<tr><td></td><td>c. Tanggal harus kembali / tiba di tempat baru</td><td>'.$this->tanggal($activity->ends_at).'</td></tr>'
                 .'<tr><td>8.</td><td>Pengikut : Nama / Tanggal Lahir / Keterangan</td><td>-</td></tr>'
                 .'<tr><td>9.</td><td>Pembebanan Anggaran :<br>a. Instansi<br>b. Akun</td><td><br>Balai Guru dan Tenaga Kependidikan Provinsi '.$this->e($province).'<br>'.$this->e($mak).'</td></tr>'
-                .'<tr><td>10.</td><td>Keterangan lain-lain</td><td>Surat Tugas Nomor '.$this->e($st['number']).' tanggal '.$this->e($st['date']).'</td></tr>'
+                .'<tr><td>10.</td><td>Keterangan lain-lain</td><td>'.$this->e($st['label']).' '.$this->e($st['number']).' tanggal '.$this->e($st['date']).'</td></tr>'
                 .'</table>'
                 .'<table class="sig"><tr><td></td><td>'
                 .'Dikeluarkan di : '.$this->dash($city).'<br>'
@@ -432,7 +415,7 @@ class FinanceDocumentService
                 .'<div class="page-break"></div>'
                 .'<div class="kop">'
                 .'<div class="instansi">KEMENTERIAN PENDIDIKAN DASAR DAN MENENGAH</div>'
-                .'<div class="unit">BALAI GURU DAN TENAGA KEPENDIDIKAN PROVINSI '.$this->e($province).'</div>'
+                .'<div class="unit">BALAI GURU DAN TENAGA KEPENDIDIKAN PROVINSI '.$this->e(mb_strtoupper($province)).'</div>'
                 .'<div class="alamat">'.$this->e($address).'</div>'
                 .'</div>'
                 .'<div class="sub-title">LEMBAR II — PENGESAHAN TIBA / BERANGKAT<br><span style="font-weight:normal;font-size:9px">SPD Nomor: '.$this->e($nomor).'</span></div>'
@@ -445,7 +428,7 @@ class FinanceDocumentService
                 .'Pada Tanggal : '.$this->tanggal($activity->starts_at).'<br>'
                 .'<div style="margin-top:8px">Kepala '.$this->e($unitKerja).',</div>'
                 .'<div style="height:38px"></div>'
-                .'<strong>-</strong><br>NIP. -'
+                .'<strong>'.OfficeIdentity::BLANK_NAME.'</strong><br>NIP. -'
                 .'</td>'
                 .'<td style="width:50%">'
                 .'<strong>II. Tiba di</strong> : '.$this->dash($tujuan).'<br>'
@@ -481,15 +464,15 @@ class FinanceDocumentService
      */
     private function renderKuitansi(Activity $activity, \stdClass $listRow, Collection $items): string
     {
-        $province = $this->setting('bgtk_province') ?: (string) ($activity->region ?: '-');
-        $city = $this->setting('bgtk_city') ?: (string) ($activity->region ?: '-');
-        $ppk = $this->committeeByPosition($activity, ['keuangan', 'ketua', 'pj']);
-        $bendahara = $this->committeeByPosition($activity, ['keuangan', 'ketua', 'pj']);
+        $province = OfficeIdentity::get('province') ?: '-';
+        $city = OfficeIdentity::get('city') ?: '-';
+        $ppk = OfficeIdentity::official('ppk');
+        $bendahara = $this->treasurer($activity);
         $days = max(1, $activity->starts_at->diffInDays($activity->ends_at) + 1);
         $year = (int) ($activity->fiscal_year ?: now()->format('Y'));
         $mak = (string) ($activity->mak_code ?: '-');
         $location = (string) ($activity->location ?: '-');
-        $issueDate = $this->tanggal(now());
+        $issueDate = $this->issueDate($listRow);
 
         $html = '';
         foreach ($items as $item) {
@@ -500,9 +483,11 @@ class FinanceDocumentService
             $tax = (float) $item->tax_amount;
             $net = (float) $item->net_amount;
             $paidDate = ! empty($item->paid_at) ? $this->tanggal($item->paid_at) : '-';
-            $berangkat = (string) ($profile['region'] ?: ($activity->region ?: '-'));
+            $berangkat = (string) ($profile['region'] ?: '-');
             $tujuan = $location;
 
+            $isHonor = (string) ($item->recipient_type ?? '') !== 'peserta';
+            $purpose = $isHonor ? 'Honorarium narasumber/fasilitator' : 'Biaya Perjalanan Dinas';
             $rows = '';
             $index = 1;
             $hasComponent = false;
@@ -528,7 +513,7 @@ class FinanceDocumentService
                 $hasComponent = true;
             }
             if (! $hasComponent) {
-                $rows .= '<tr><td class="center">1</td><td>Biaya Perjalanan Dinas</td><td class="right nowrap">'.$this->rp($gross).'</td><td>Lumpsum</td></tr>';
+                $rows .= '<tr><td class="center">1</td><td>'.$purpose.'</td><td class="right nowrap">'.$this->rp($gross).'</td><td>Lumpsum</td></tr>';
             }
 
             $html .= '<div class="sheet">'
@@ -540,9 +525,9 @@ class FinanceDocumentService
                 .'<div class="doc-title">KUITANSI / BUKTI PEMBAYARAN</div>'
                 .'<table class="bordered">'
                 .'<tr><td style="width:28%">Sudah terima dari</td><td>Kuasa Pengguna Anggaran / Pejabat Pembuat Komitmen<br>Balai Guru dan Tenaga Kependidikan Provinsi '.$this->e($province).'</td></tr>'
-                .'<tr><td>Jumlah uang</td><td><strong>'.$this->rp($gross).',-</strong></td></tr>'
+                .'<tr><td>Jumlah uang</td><td><strong>'.$this->rp($gross).'</strong></td></tr>'
                 .'<tr><td>Terbilang</td><td># '.$this->e($this->terbilang($gross)).' rupiah #</td></tr>'
-                .'<tr><td>Untuk pembayaran</td><td>Biaya Perjalanan Dinas dalam rangka '.$this->e($activity->title).' di '.$this->e($location).' selama '.$days.' hari pada tanggal '.$this->tanggal($activity->starts_at).' s.d. '.$this->tanggal($activity->ends_at).' sesuai SPD Nomor '.$this->e($nomorSpd).' tanggal '.$issueDate.'.</td></tr>'
+                .'<tr><td>Untuk pembayaran</td><td>'.$purpose.' dalam rangka '.$this->e($activity->title).' di '.$this->e($location).' selama '.$days.' hari pada tanggal '.$this->tanggal($activity->starts_at).' s.d. '.$this->tanggal($activity->ends_at).' sesuai SPD Nomor '.$this->e($nomorSpd).' tanggal '.$issueDate.'.</td></tr>'
                 .'</table>'
                 .'<table class="sig"><tr><td></td><td>'
                 .$this->dash($city).', '.$issueDate.'<br>Yang Menerima,<div class="space"></div>'
@@ -554,7 +539,7 @@ class FinanceDocumentService
                 .'</tr></table>'
 
                 .'<div class="page-break"></div>'
-                .'<div class="sub-title">RINCIAN BIAYA PERJALANAN DINAS</div>'
+                .'<div class="sub-title">'.($isHonor ? 'RINCIAN HONORARIUM' : 'RINCIAN BIAYA PERJALANAN DINAS').'</div>'
                 .'<table class="meta no-border" style="width:65%">'
                 .'<tr><td style="width:150px">Lampiran SPD Nomor</td><td>: '.$this->e($nomorSpd).'</td></tr>'
                 .'<tr><td>Tanggal</td><td>: '.$issueDate.'</td></tr>'
@@ -567,14 +552,14 @@ class FinanceDocumentService
                 .'<p class="info-line">Terbilang : # '.$this->e($this->terbilang($gross)).' rupiah #</p>'
                 .($tax > 0 ? '<p class="info-line small">Potongan PPh : '.$this->rp($tax).' &middot; Jumlah diterima (netto) : '.$this->rp($net).'</p>' : '')
                 .'<table class="sig" style="margin-top:8px"><tr>'
-                .'<td style="text-align:left">'.$this->dash($city).', '.$issueDate.'<br>Telah dibayar sejumlah<br><strong>'.$this->rp($gross).',-</strong><br>Bendahara Pengeluaran,<div class="space"></div><strong>'.$this->e($bendahara['name']).'</strong><br>NIP. '.$this->e($bendahara['nip']).'</td>'
-                .'<td style="text-align:left">Telah menerima jumlah uang sebesar<br><strong>'.$this->rp($gross).',-</strong><br>Yang Menerima,<div class="space"></div><strong>'.$this->e($profile['name']).'</strong><br>NIP. '.$this->dash($profile['nip']).'</td>'
+                .'<td style="text-align:left">'.$this->dash($city).', '.$issueDate.'<br>Telah dibayar sejumlah<br><strong>'.$this->rp($gross).'</strong><br>Bendahara Pengeluaran,<div class="space"></div><strong>'.$this->e($bendahara['name']).'</strong><br>NIP. '.$this->e($bendahara['nip']).'</td>'
+                .'<td style="text-align:left">Telah menerima jumlah uang sebesar<br><strong>'.$this->rp($gross).'</strong><br>Yang Menerima,<div class="space"></div><strong>'.$this->e($profile['name']).'</strong><br>NIP. '.$this->dash($profile['nip']).'</td>'
                 .'</tr></table>'
                 .'<div class="sub-title" style="margin-top:10px">PERHITUNGAN SPD RAMPUNG</div>'
                 .'<table class="meta no-border" style="width:70%">'
-                .'<tr><td style="width:160px">Ditetapkan sejumlah</td><td>: '.$this->rp($gross).',-</td></tr>'
-                .'<tr><td>Yang telah dibayar semula</td><td>: '.$this->rp($gross).',-</td></tr>'
-                .'<tr><td>Sisa kurang / lebih</td><td>: Rp 0,-</td></tr>'
+                .'<tr><td style="width:160px">Ditetapkan sejumlah</td><td>: '.$this->rp($gross).'</td></tr>'
+                .'<tr><td>Yang telah dibayar semula</td><td>: '.$this->rp($gross).'</td></tr>'
+                .'<tr><td>Sisa kurang / lebih</td><td>: Rp 0,00</td></tr>'
                 .'</table>'
                 .'<table class="sig"><tr><td></td><td>Pejabat Pembuat Komitmen,<div class="space"></div><strong>'.$this->e($ppk['name']).'</strong><br>NIP. '.$this->e($ppk['nip']).'</td></tr></table>'
                 .'</div>';
@@ -643,13 +628,13 @@ class FinanceDocumentService
     private function renderDaftarNominatif(Activity $activity, \stdClass $listRow, Collection $items): string
     {
         $location = (string) ($activity->location ?: '-');
-        $ppk = $this->committeeByPosition($activity, ['keuangan', 'ketua', 'pj']);
-        $bendahara = $this->committeeByPosition($activity, ['keuangan', 'ketua', 'pj']);
+        $ppk = OfficeIdentity::official('ppk');
+        $bendahara = $this->treasurer($activity);
         $days = max(1, $activity->starts_at->diffInDays($activity->ends_at) + 1);
         $mak = (string) ($activity->mak_code ?: '-');
         $paidDate = ! empty($listRow->paid_at) ? $this->tanggal($listRow->paid_at) : '-';
         $onlyPeserta = $items->every(fn ($item) => (string) ($item->recipient_type ?? '') === 'peserta');
-        $judul = 'DAFTAR NOMINATIF PENERIMAAN UANG HARIAN / BIAYA TRANSPORT'.($onlyPeserta ? ' PESERTA' : ' PESERTA & FASILITATOR');
+        $judul = 'DAFTAR NOMINATIF PENERIMAAN UANG HARIAN / BIAYA TRANSPORT PESERTA'.($onlyPeserta ? '' : ' DAN HONORARIUM FASILITATOR');
 
         $rows = '';
         $totalGross = 0.0;
@@ -663,8 +648,9 @@ class FinanceDocumentService
             $totalGross += $gross;
             $totalTax += $tax;
             $totalNet += $net;
-            $vol = $this->componentQuantity($item, 'uang_harian') ?? $days;
-            $satuan = $this->componentRate($item, 'uang_harian');
+            $isHonor = $this->componentQuantity($item, 'honor_fasilitator') !== null;
+            $vol = $this->componentQuantity($item, $isHonor ? 'honor_fasilitator' : 'uang_harian') ?? ($isHonor ? 0 : $days);
+            $satuan = $this->componentRate($item, $isHonor ? 'honor_fasilitator' : 'uang_harian');
             $instansi = $profile['instansi'] ?: '-';
             if (! empty($profile['region'])) {
                 $instansi .= ' / '.$profile['region'];
@@ -675,7 +661,7 @@ class FinanceDocumentService
                 .'<td>'.$this->e($profile['name']).'</td>'
                 .'<td>'.$this->e($instansi).'</td>'
                 .'<td class="center">'.$this->dash($profile['pangkat']).'</td>'
-                .'<td class="center">'.rtrim(rtrim(number_format($vol, 2, ',', '.'), '0'), ',').'</td>'
+                .'<td class="center nowrap">'.rtrim(rtrim(number_format($vol, 2, ',', '.'), '0'), ',').($isHonor ? ' JP' : ' hari').'</td>'
                 .'<td class="right nowrap">'.($satuan !== null ? $this->rp($satuan) : '-').'</td>'
                 .'<td class="right nowrap">'.$this->rp($gross).'</td>'
                 .'<td class="right nowrap">'.$this->rp($tax).'</td>'
@@ -694,7 +680,7 @@ class FinanceDocumentService
             .'<tr><td>Kode Anggaran</td><td>: '.$this->e($mak).'</td></tr>'
             .'</table>'
             .'<table class="bordered small" style="margin-top:6px">'
-            .'<tr><th style="width:22px">No.</th><th>Nama Penerima</th><th>Instansi / Asal</th><th>Gol.</th><th>Vol (Hari)</th><th>Satuan (Rp)</th><th>Jumlah Bruto (Rp)</th><th>Potongan PPh (Rp)</th><th>Jumlah Diterima (Rp)</th><th>No. Rekening &amp; Nama Bank</th><th style="width:70px">Tanda Tangan</th></tr>'
+            .'<tr><th style="width:22px">No.</th><th>Nama Penerima</th><th>Instansi / Asal</th><th>Gol.</th><th>Volume</th><th>Satuan (Rp)</th><th>Jumlah Bruto (Rp)</th><th>Potongan PPh (Rp)</th><th>Jumlah Diterima (Rp)</th><th>No. Rekening &amp; Nama Bank</th><th style="width:70px">Tanda Tangan</th></tr>'
             .$rows
             .'<tr class="bold"><td colspan="6" class="right">JUMLAH TOTAL</td><td class="right nowrap">'.$this->rp($totalGross).'</td><td class="right nowrap">'.$this->rp($totalTax).'</td><td class="right nowrap">'.$this->rp($totalNet).'</td><td colspan="2"></td></tr>'
             .'</table>'
@@ -712,11 +698,11 @@ class FinanceDocumentService
      */
     private function renderSpp(Activity $activity, \stdClass $listRow, Collection $items): string
     {
-        $ppk = $this->committeeByPosition($activity, ['keuangan', 'ketua', 'pj']);
-        $bendahara = $this->committeeByPosition($activity, ['keuangan', 'ketua', 'pj']);
+        $ppk = OfficeIdentity::official('ppk');
+        $bendahara = $this->treasurer($activity);
         $totalNet = (float) $items->sum('net_amount');
-        $number = (string) ($listRow->spp_number ?: '-');
-        $date = $this->tanggal($listRow->verified_at ?? now());
+        $number = $this->localNumber('SPP', $activity, $listRow);
+        $date = $this->issueDate($listRow);
         $year = (int) ($activity->fiscal_year ?: now()->format('Y'));
         $mak = (string) ($activity->mak_code ?: '-');
 
@@ -749,12 +735,12 @@ class FinanceDocumentService
      */
     private function renderSpm(Activity $activity, \stdClass $listRow, Collection $items): string
     {
-        $ppk = $this->committeeByPosition($activity, ['keuangan', 'ketua', 'pj']);
-        $ppspm = $this->committeeByPosition($activity, ['keuangan', 'ketua', 'pj']);
-        $bendahara = $this->committeeByPosition($activity, ['keuangan', 'ketua', 'pj']);
+        $ppk = OfficeIdentity::official('ppk');
+        $ppspm = OfficeIdentity::official('ppspm');
+        $bendahara = $this->treasurer($activity);
         $totalNet = (float) $items->sum('net_amount');
-        $number = (string) ($listRow->spm_number ?: '-');
-        $date = $this->tanggal($listRow->verified_at ?? now());
+        $number = $this->localNumber('SPM', $activity, $listRow);
+        $date = $this->issueDate($listRow);
         $year = (int) ($activity->fiscal_year ?: now()->format('Y'));
         $mak = (string) ($activity->mak_code ?: '-');
 

@@ -410,7 +410,7 @@ it('blocks finance budget validation until the assigned PJ approves the KAK', fu
     ]);
     activityFinanceTariffs();
 
-    $this->actingAs($keuangan)->post("/kegiatan/{$activity->id}/validasi-anggaran")->assertStatus(422);
+    $this->actingAs($keuangan)->post("/kegiatan/{$activity->id}/validasi-anggaran")->assertSessionHasErrors('budget');
 
     DB::table('activity_documents')->insert([
         'activity_id' => $activity->id, 'category' => 'kak', 'title' => 'KAK',

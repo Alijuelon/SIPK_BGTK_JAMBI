@@ -73,7 +73,7 @@ class CertificateController extends Controller
         };
     }
 
-    private function canManageActivity(int|string|null $activityId): bool
+    private function canViewCertificates(int|string|null $activityId): bool
     {
         $user = auth()->user();
         if (! $user) {
@@ -87,7 +87,16 @@ class CertificateController extends Controller
         }
         $position = CommitteeAccess::position($user, (int) $activityId);
 
-        return in_array($position, ['ketua', 'pj'], true);
+        return in_array($position, ['pj', 'ketua', 'anggota'], true);
+    }
+
+    /** Penerbitan, pembuatan ulang, dan penerbitan kembali e-sertifikat. */
+    private function canIssueCertificates(int $activityId): bool
+    {
+        $user = auth()->user();
+
+        return $user !== null
+            && ($user->hasRole('admin_bgtk') || CommitteeAccess::canIssueCertificates($user, $activityId));
     }
 
     public function index(Request $request): Response
@@ -126,9 +135,7 @@ class CertificateController extends Controller
     {
         $app = Application::with('activity')->findOrFail($application);
         $user = auth()->user();
-        $allowed = $user->hasRole('admin_bgtk')
-            || in_array(CommitteeAccess::position($user, $app->activity_id), ['pj', 'ketua'], true);
-        abort_unless($allowed, 403);
+        abort_unless($this->canIssueCertificates($app->activity_id), 403);
         abort_unless($app->status === 'passed', 422, 'Hanya peserta berstatus lulus yang dapat diterbitkan sertifikat.');
         abort_unless($app->activity?->graduation_finalized_at !== null, 422, 'Finalisasi kelulusan terlebih dahulu sebelum menerbitkan sertifikat.');
 
@@ -203,7 +210,7 @@ class CertificateController extends Controller
     {
         $doc = DB::table('tte_documents')->where('id', $document)->firstOrFail();
         $user = auth()->user();
-        $allowed = $this->canManageActivity($doc->activity_id)
+        $allowed = $this->canViewCertificates($doc->activity_id)
             || ActivityPolicy::hasActiveLeadershipAuthority($user)
             || ($doc->user_id === $user->id && $doc->tte_status === 'signed');
         abort_unless($allowed, 403);
@@ -224,7 +231,7 @@ class CertificateController extends Controller
     {
         $doc = DB::table('tte_documents')->where('id', $document)->firstOrFail();
         abort_unless($doc->doc_type === 'sertifikat', 404);
-        abort_unless($this->canManageActivity($doc->activity_id) || ActivityPolicy::hasActiveLeadershipAuthority(auth()->user()), 403);
+        abort_unless($this->canIssueCertificates($doc->activity_id) || ActivityPolicy::hasActiveLeadershipAuthority(auth()->user()), 403);
         abort_unless(in_array($doc->tte_status, ['draft', 'pending_tte'], true), 409, 'Dokumen yang sudah ditandatangani atau dicabut tidak dapat dibuat ulang.');
 
         DB::table('tte_documents')->where('id', $document)->update([
@@ -333,7 +340,7 @@ class CertificateController extends Controller
         $original = DB::table('tte_documents')->where('id', $document)->firstOrFail();
         abort_unless($original->doc_type === 'sertifikat', 404);
         $user = auth()->user();
-        $allowed = $this->canManageActivity($original->activity_id)
+        $allowed = $this->canIssueCertificates($original->activity_id)
             || ActivityPolicy::hasActiveLeadershipAuthority($user);
         abort_unless($allowed, 403);
         abort_unless($original->tte_status === 'revoked', 409, 'Hanya sertifikat yang sudah dicabut yang dapat diterbitkan ulang.');
@@ -382,7 +389,7 @@ class CertificateController extends Controller
         $doc = DB::table('tte_documents')->where('id', $document)->firstOrFail();
         $user = auth()->user();
         $allowed = $doc->user_id === $user->id
-            || $this->canManageActivity($doc->activity_id)
+            || $this->canViewCertificates($doc->activity_id)
             || ActivityPolicy::hasActiveLeadershipAuthority($user);
         abort_unless($allowed, 403);
 

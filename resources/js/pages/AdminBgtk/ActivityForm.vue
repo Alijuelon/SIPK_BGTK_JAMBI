@@ -21,6 +21,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { dateTimeKey } from '@/lib/date';
 
 type Option = { value: string; label: string };
 type TargetRow = { level: string; region: string; gtk_type: string };
@@ -99,8 +100,8 @@ const form = reactive({
     rtl_due_date: props.activity?.rtl_due_date ?? '',
     registration_opens_at: props.activity?.registration_opens_at ?? '',
     registration_closes_at: props.activity?.registration_closes_at ?? '',
-    claim_opens_at: props.activity?.claim_opens_at ? props.activity.claim_opens_at.slice(0, 16) : '',
-    claim_closes_at: props.activity?.claim_closes_at ? props.activity.claim_closes_at.slice(0, 16) : '',
+    claim_opens_at: dateTimeKey(props.activity?.claim_opens_at).replace(' ', 'T'),
+    claim_closes_at: dateTimeKey(props.activity?.claim_closes_at).replace(' ', 'T'),
     quota: props.activity?.quota ?? 30,
     minimum_attendance: props.activity?.minimum_attendance ?? 80,
     passing_score: props.activity?.passing_score ?? 70,

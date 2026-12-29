@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\Activity;
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -38,4 +40,27 @@ function seedActivityPlanningDocuments(int $activityId): void
             'updated_at' => now(),
         ]);
     }
+}
+
+/**
+ * Kegiatan draf dengan susunan panitia lengkap, 4 akun peserta, dan 1 fasilitator.
+ *
+ * @return array{Activity, array<string, User>}
+ */
+function dummyFinanceActivity(array $attributes = []): array
+{
+    $activity = Activity::factory()->create([
+        'status' => 'draft', 'approval_status' => 'draft', 'mode' => 'Luring', 'quota' => 30, ...$attributes,
+    ]);
+    $team = [];
+    foreach (['pj', 'ketua', 'anggota', 'keuangan'] as $position) {
+        $team[$position] = User::factory()->create(['is_active' => true]);
+        $team[$position]->roles()->create(['role' => 'panitia']);
+        $activity->committees()->create(['user_id' => $team[$position]->id, 'position' => $position]);
+    }
+    foreach ([...array_fill(0, 4, 'peserta'), 'fasilitator'] as $role) {
+        User::factory()->create(['is_active' => true])->roles()->create(['role' => $role]);
+    }
+
+    return [$activity, $team];
 }

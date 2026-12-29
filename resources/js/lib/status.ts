@@ -67,6 +67,10 @@ const LABELS: Record<string, string> = {
     transport: 'Transport',
     akomodasi: 'Akomodasi',
     umum: 'Umum',
+    peserta: 'Peserta',
+    fasilitator: 'Fasilitator',
+    unpaid: 'Belum Dibayar',
+    unverified: 'Belum Diverifikasi',
 };
 
 export function formatStatusLabel(raw?: string | null): string {

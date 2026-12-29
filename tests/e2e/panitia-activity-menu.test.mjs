@@ -36,6 +36,7 @@ assert.match(detail, /backHref/, 'activity detail has a back link to the role ac
 
 const controller = readFileSync('app/Http/Controllers/PanitiaActivityController.php', 'utf8');
 assert.match(controller, /public function show\(/, 'activity detail controller exposes show');
+assert.match(controller, /PanitiaWorkspace::resolve\(/, 'controller resolves tabs from the position workspace');
 assert.match(controller, /'pembelajaran' =>/, 'menus cover pembelajaran');
 assert.match(controller, /'keuangan' =>/, 'menus cover keuangan');
 assert.match(controller, /CommitteeAccess::position\(/, 'controller resolves the role position in the activity');
@@ -70,13 +71,11 @@ assert.match(detail, /<Panel[\s\S]*aria-label="Menu kegiatan"[\s\S]*<\/Panel>/, 
 const access = readFileSync('app/Support/CommitteeAccess.php', 'utf8');
 const canManageClasses = access.match(/function canManageClasses[\s\S]*?\n    }/)?.[0] ?? '';
 const canManageLearning = access.match(/function canManageLearning[\s\S]*?\n    }/)?.[0] ?? '';
-for (const [name, body] of [
-    ['canManageClasses', canManageClasses],
-    ['canManageLearning', canManageLearning],
-]) {
-    assert.match(body, /isActivityFacilitator/, `${name} is facilitator-only`);
-    assert.doesNotMatch(body, /hasAnyPosition/, `${name} must be facilitator-only`);
-}
+// D84: kelas & sesi dikelola Anggota panitia; tugas dan nilai tetap milik fasilitator.
+assert.match(canManageClasses, /hasAnyPosition\([^)]*\['anggota'\]\)/, 'canManageClasses is anggota-only');
+assert.doesNotMatch(canManageClasses, /isActivityFacilitator/, 'canManageClasses must not include facilitators');
+assert.match(canManageLearning, /isActivityFacilitator/, 'canManageLearning is facilitator-only');
+assert.doesNotMatch(canManageLearning, /hasAnyPosition/, 'canManageLearning must be facilitator-only');
 
 const facilitatorDetail = readFileSync('resources/js/pages/Facilitator/ClassDetail.vue', 'utf8');
 assert.match(facilitatorDetail, /key: 'kelas'/, 'facilitator page has a Kelas & Sesi tab');

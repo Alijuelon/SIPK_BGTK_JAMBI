@@ -41,10 +41,15 @@ const props = defineProps<{
     materials: MaterialRow[];
     readOnly?: boolean;
     config: { allowed_mimes: string[]; max_size_kb: number };
+    workspace?: 'fasilitator' | 'panitia';
     embedded?: boolean;
 }>();
 
-const backHref = `/fasilitator/kelas/${props.session.activity_id}${props.session.activity_class_id ? `/${props.session.activity_class_id}` : ''}`;
+const isPanitia = props.workspace === 'panitia';
+const basePath = isPanitia ? '/panitia' : '/fasilitator';
+const backHref = isPanitia
+    ? `/panitia/kegiatan/${props.session.activity_id}?menu=pembelajaran`
+    : `/fasilitator/kelas/${props.session.activity_id}${props.session.activity_class_id ? `/${props.session.activity_class_id}` : ''}`;
 
 const selectClass =
     'h-11 w-full rounded-input border border-input-border bg-surface px-3 text-body text-ink outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/35 md:h-10';
@@ -94,7 +99,7 @@ const upload = () => {
     form.append('material_type', uploadForm.material_type);
     form.append('file', file.value);
     busy.value = true;
-    router.post(`/fasilitator/sesi/${props.session.id}/materi`, form, {
+    router.post(`${basePath}/sesi/${props.session.id}/materi`, form, {
         forceFormData: true,
         preserveScroll: true,
         onSuccess: () => {
@@ -138,7 +143,7 @@ const replace = (material: MaterialRow) => {
     form.append('material_type', material.material_type);
     form.append('file', replaceFile.value);
     busy.value = true;
-    router.post(`/fasilitator/sesi/${props.session.id}/materi/${material.id}`, form, {
+    router.post(`${basePath}/sesi/${props.session.id}/materi/${material.id}`, form, {
         forceFormData: true,
         preserveScroll: true,
         onSuccess: () => {
@@ -164,7 +169,7 @@ const destroy = async (material: MaterialRow) => {
         }))
     )
         return;
-    router.delete(`/fasilitator/sesi/${props.session.id}/materi/${material.id}`, { preserveScroll: true });
+    router.delete(`${basePath}/sesi/${props.session.id}/materi/${material.id}`, { preserveScroll: true });
 };
 </script>
 
@@ -179,7 +184,7 @@ const destroy = async (material: MaterialRow) => {
         >
             <Link
                 v-if="!props.embedded"
-                :href="`/fasilitator/kegiatan/${session.activity_id}/rekap-nilai`"
+                :href="`${basePath}/kegiatan/${session.activity_id}/rekap-nilai`"
                 :class="buttonVariants({ variant: 'secondary', size: 'sm' })"
             >
                 <ChartColumn class="size-3.5" stroke-width="1.75" aria-hidden="true" />
@@ -299,7 +304,7 @@ const destroy = async (material: MaterialRow) => {
                                 </div>
                                 <div class="flex flex-wrap gap-1.5">
                                     <a
-                                        :href="`/fasilitator/sesi/${session.id}/materi/${material.id}`"
+                                        :href="`${basePath}/sesi/${session.id}/materi/${material.id}`"
                                         :class="buttonVariants({ variant: 'secondary', size: 'sm' })"
                                     >
                                         <Download class="size-3.5" stroke-width="1.75" aria-hidden="true" />

@@ -4,15 +4,18 @@ namespace App\Http\Controllers;
 
 use App\Models\Activity;
 use App\Models\FinancialProfile;
+use App\Models\NominativeItem;
 use App\Models\NominativeList;
 use App\Models\User;
-use App\Support\CommitteeAccess;
+use App\Services\ActivityService;
 use App\Services\FinanceDocumentService;
 use App\Services\FinanceFoundationService;
-use App\Services\ActivityService;
 use App\Services\NotificationDispatchService;
+use App\Support\CommitteeAccess;
+use App\Support\OfficeIdentity;
 use App\Support\ReferenceOptions;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
@@ -183,12 +186,15 @@ class FinanceController
         });
         $profiles = DB::table('financial_profiles')->join('users', 'users.id', '=', 'financial_profiles.user_id')->select('financial_profiles.id', 'financial_profiles.user_id', 'financial_profiles.recipient_type', 'financial_profiles.account_holder', 'financial_profiles.account_number_masked', 'financial_profiles.npwp_masked', 'financial_profiles.verification_status', 'users.name')->latest('financial_profiles.id')->get();
         $proposals = DB::table('selection_proposals')->where('activity_id', $activity)->whereIn('status', ['pending_finance_check', 'returned', 'pending_approval', 'approved'])->latest()->get();
+        $rabItems = DB::table('activity_rab_items')->where('activity_id', $activity)->orderBy('id')->get(['id', 'description', 'volume', 'unit', 'unit_price', 'total', 'notes']);
 
         return [
             'activity' => $activityModel,
             'estimate' => $finance->estimate($activityModel, $selectedCount),
             'selectedCount' => $selectedCount,
             'budget' => $budget,
+            'rabItems' => $rabItems,
+            'rabTotal' => (float) $rabItems->sum('total'),
             'profiles' => $profiles,
             'participantDocuments' => DB::table('application_documents')
                 ->join('applications', 'applications.id', '=', 'application_documents.application_id')
@@ -908,7 +914,7 @@ class FinanceController
         $this->manageAllowed($activity);
 
         $activityModel = Activity::findOrFail($activity);
-        abort_unless(DB::table('activity_documents')
+        $kakApproved = DB::table('activity_documents')
             ->join('activity_committees', function ($join) {
                 $join->on('activity_committees.activity_id', '=', 'activity_documents.activity_id')
                     ->on('activity_committees.user_id', '=', 'activity_documents.reviewed_by')
@@ -921,22 +927,24 @@ class FinanceController
                 ->selectRaw('MAX(id)')
                 ->where('activity_id', $activity)
                 ->where('category', 'kak'))
-            ->exists(), 422, 'KAK harus disetujui PJ sebelum pagu dapat diproses.');
+            ->exists();
         $lines = DB::table('budget_lines')->where('activity_id', $activity)->get();
         $ceiling = (float) $lines->sum('ceiling');
-        abort_if($lines->isEmpty() || $ceiling <= 0, 422, 'Belum ada pagu anggaran yang diinput untuk kegiatan ini.');
-
         $estimate = $finance->estimate($activityModel, max(1, (int) $activityModel->quota));
         $total = (float) ($estimate['total'] ?? 0);
-        if (($estimate['warnings'] ?? []) !== []) {
-            throw ValidationException::withMessages([
-                'budget' => implode(' ', $estimate['warnings']),
-            ]);
+
+        // Semua penyebab dikumpulkan agar tampil sekaligus dalam satu pop up.
+        $problems = $estimate['warnings'] ?? [];
+        if ($lines->isEmpty() || $ceiling <= 0) {
+            array_unshift($problems, 'Belum ada pagu anggaran yang diinput untuk kegiatan ini.');
+        } elseif ($total > $ceiling) {
+            $problems[] = 'Estimasi kebutuhan Rp '.number_format($total, 2, ',', '.').' melebihi total pagu Rp '.number_format($ceiling, 2, ',', '.').'.';
         }
-        if ($total > $ceiling) {
-            throw ValidationException::withMessages([
-                'budget' => 'Estimasi kebutuhan Rp '.number_format($total, 2, ',', '.').' melebihi total pagu Rp '.number_format($ceiling, 2, ',', '.').'.',
-            ]);
+        if (! $kakApproved) {
+            array_unshift($problems, 'KAK harus disetujui PJ sebelum pagu dapat diproses.');
+        }
+        if ($problems !== []) {
+            throw ValidationException::withMessages(['budget' => implode("\n", $problems)]);
         }
 
         DB::transaction(function () use ($r, $activity, $estimate, $ceiling, $total) {
@@ -1005,38 +1013,166 @@ class FinanceController
 
     public function nominative(int $activity, FinanceFoundationService $finance): Response
     {
+        return Inertia::render('Finance/Nominative', $this->nominativePayload($activity, $finance));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function nominativePayload(int $activity, ?FinanceFoundationService $finance = null): array
+    {
+        $finance ??= app(FinanceFoundationService::class);
         $this->allowed($activity);
         $activityModel = Activity::findOrFail($activity);
         $list = NominativeList::with('items')->where('activity_id', $activity)->first();
 
-        return Inertia::render('Finance/Nominative', [
+        return [
             'activity' => $activityModel,
             'list' => $list,
             'items' => $list ? $list->items->values() : [],
+            'documentNotices' => $this->documentNotices($activityModel, $list, $list->items ?? new EloquentCollection),
             'estimate' => $finance->estimate($activityModel, max(1, (int) $activityModel->quota)),
             'taxRules' => DB::table('tax_rules')->where('is_active', true)->get(),
             'canManage' => $this->canManageFoundation($activity),
             'isReadOnly' => ! $this->canManageFoundation($activity),
-        ]);
+        ];
     }
 
-    public function generateNominative(Request $r, int $activity, FinanceFoundationService $finance): RedirectResponse
+    /**
+     * Hal yang membuat dokumen keuangan belum sah atau tidak lagi sesuai data
+     * terbaru (peserta, JP, tarif, pajak, rekening, pejabat).
+     *
+     * @param  EloquentCollection<int, NominativeItem>  $items
+     * @return list<string>
+     */
+    private function documentNotices(Activity $activity, ?NominativeList $list, EloquentCollection $items): array
+    {
+        if (! $list) {
+            return [];
+        }
+
+        $notices = [];
+        if ($list->status !== 'paid') {
+            [$fresh] = $this->calculateNominative($activity);
+            $key = fn ($item) => $item['user_id'].'|'.$item['recipient_type'];
+            $now = collect($fresh)->keyBy($key);
+            $saved = $items->keyBy($key);
+            $changed = $now->intersectByKeys($saved)->filter(fn ($item, $id) => abs((float) $item['net_amount'] - (float) $saved[$id]->net_amount) >= 0.01)->count();
+            $parts = array_filter([
+                $now->diffKeys($saved)->count() ? $now->diffKeys($saved)->count().' penerima baru' : null,
+                $saved->diffKeys($now)->count() ? $saved->diffKeys($now)->count().' penerima tidak lagi berhak' : null,
+                $changed ? $changed.' penerima berubah nilainya' : null,
+            ]);
+            if ($parts !== []) {
+                $notices[] = 'Daftar nominatif tidak sesuai data terbaru: '.implode(', ', $parts).'. '.($list->status === 'verified' ? 'Kembalikan lalu buat ulang' : 'Buat ulang').' sebelum dicairkan.';
+            }
+        }
+
+        $withAccount = DB::table('financial_profiles')->whereIn('user_id', $items->pluck('user_id'))->whereNotNull('account_number_masked')->pluck('user_id');
+        $noAccount = $items->whereNotIn('user_id', $withAccount)->pluck('name');
+        if ($noAccount->isNotEmpty()) {
+            $notices[] = 'Rekening belum diisi: '.$noAccount->implode(', ').'.';
+        }
+
+        $officials = OfficeIdentity::missingOfficials(['ppk', 'ppspm', 'treasurer']);
+        if ($officials !== []) {
+            $notices[] = 'Nama pejabat belum diisi: '.implode(', ', $officials).'. Pada dokumen tampil sebagai garis kosong'.(in_array('Bendahara Pengeluaran', $officials, true) ? ' (Bendahara memakai nama Panitia Keuangan)' : '').'. Super Admin dapat mengisinya di menu Identitas Balai.';
+        }
+
+        if (OfficeIdentity::get('unit_code') === '') {
+            $notices[] = 'Kode satker belum diisi, sehingga nomor SPD belum lengkap.';
+        }
+
+        return $notices;
+    }
+
+    public function generateNominative(Request $r, int $activity): RedirectResponse
     {
         $this->manageAllowed($activity);
+
+        $list = $this->buildNominative($r, $activity);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Daftar nominatif dibuat ('.$list->items()->count().' baris).']);
+
+        return redirect('/kegiatan/'.$activity.'/keuangan/nominatif');
+    }
+
+    /** Hitung dan simpan daftar nominatif; pemanggil wajib memeriksa kewenangan. */
+    public function buildNominative(Request $r, int $activity): NominativeList
+    {
         $activityModel = Activity::findOrFail($activity);
 
         $existing = DB::table('nominative_lists')->where('activity_id', $activity)->first();
         abort_if($existing && $existing->status === 'paid', 409, 'Daftar nominatif yang sudah dibayar tidak dapat dibuat ulang.');
 
+        [$items, $warnings] = $this->calculateNominative($activityModel);
+        abort_unless(collect($items)->contains('recipient_type', 'peserta'), 422, 'Belum ada peserta final untuk dibuatkan daftar nominatif.');
+
+        $totalGross = round(collect($items)->sum('gross_amount'), 2);
+        $totalTax = round(collect($items)->sum('tax_amount'), 2);
+        $totalNet = round(collect($items)->sum('net_amount'), 2);
+
+        return DB::transaction(function () use ($r, $activity, $activityModel, $items, $totalGross, $totalTax, $totalNet, $warnings) {
+            $list = NominativeList::updateOrCreate(
+                ['activity_id' => $activity],
+                [
+                    'budget_line_id' => DB::table('budget_lines')->where('activity_id', $activity)->value('id'),
+                    'status' => 'draft',
+                    'total_gross' => $totalGross,
+                    'total_tax' => $totalTax,
+                    'total_net' => $totalNet,
+                    'warnings' => $warnings,
+                    'calculation_snapshot' => [
+                        'generated_at' => now()->toIso8601String(),
+                        'fiscal_year' => $activityModel->fiscal_year,
+                        'mak_code' => $activityModel->mak_code,
+                        'participant_count' => collect($items)->where('recipient_type', 'peserta')->count(),
+                        'tax_note' => 'Tarif pajak diambil dari tax_rules aktif; default 2% bila aturan tidak tersedia.',
+                        'warnings' => $warnings,
+                    ],
+                    'created_by' => $r->user()?->id,
+                ],
+            );
+            $list->items()->delete();
+            foreach ($items as $item) {
+                $list->items()->create($item);
+            }
+
+            DB::table('audit_logs')->insert([
+                'user_id' => $r->user()?->id,
+                'event' => 'nominative.generated',
+                'ip_address' => $r->ip(),
+                'metadata' => json_encode([
+                    'activity_id' => $activity,
+                    'list_id' => $list->id,
+                    'items' => count($items),
+                    'total_net' => $totalNet,
+                    'warnings' => $warnings,
+                ]),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            return $list;
+        });
+    }
+
+    /**
+     * Hitungan nominatif dari data terbaru, tanpa menyimpan.
+     *
+     * @return array{0: list<array<string, mixed>>, 1: list<string>}
+     */
+    private function calculateNominative(Activity $activityModel): array
+    {
+        $activity = (int) $activityModel->id;
         $participants = DB::table('applications')
             ->join('users', 'users.id', '=', 'applications.user_id')
             ->leftJoin('financial_profiles', 'financial_profiles.user_id', '=', 'users.id')
             ->where('applications.activity_id', $activity)
             ->whereIn('applications.status', ['selected', 'confirmed', 'active_participant', 'passed'])
             ->select('applications.id as application_id', 'applications.user_id', 'users.name', 'financial_profiles.recipient_tax_status')
+            ->orderBy('users.name')
             ->get();
-
-        abort_if($participants->isEmpty(), 422, 'Belum ada peserta final untuk dibuatkan daftar nominatif.');
 
         $days = max(1, $activityModel->starts_at->diffInDays($activityModel->ends_at) + 1);
         $online = strtolower((string) $activityModel->mode) === 'daring';
@@ -1175,57 +1311,7 @@ class FinanceController
             }
         }
 
-        $totalGross = round(collect($items)->sum('gross_amount'), 2);
-        $totalTax = round(collect($items)->sum('tax_amount'), 2);
-        $totalNet = round(collect($items)->sum('net_amount'), 2);
-
-        $list = DB::transaction(function () use ($r, $activity, $activityModel, $items, $totalGross, $totalTax, $totalNet, $warnings) {
-            $list = NominativeList::updateOrCreate(
-                ['activity_id' => $activity],
-                [
-                    'budget_line_id' => DB::table('budget_lines')->where('activity_id', $activity)->value('id'),
-                    'status' => 'draft',
-                    'total_gross' => $totalGross,
-                    'total_tax' => $totalTax,
-                    'total_net' => $totalNet,
-                    'warnings' => $warnings,
-                    'calculation_snapshot' => [
-                        'generated_at' => now()->toIso8601String(),
-                        'fiscal_year' => $activityModel->fiscal_year,
-                        'mak_code' => $activityModel->mak_code,
-                        'participant_count' => collect($items)->where('recipient_type', 'peserta')->count(),
-                        'tax_note' => 'Tarif pajak diambil dari tax_rules aktif; default 2% bila aturan tidak tersedia.',
-                        'warnings' => $warnings,
-                    ],
-                    'created_by' => $r->user()?->id,
-                ],
-            );
-            $list->items()->delete();
-            foreach ($items as $item) {
-                $list->items()->create($item);
-            }
-
-            DB::table('audit_logs')->insert([
-                'user_id' => $r->user()?->id,
-                'event' => 'nominative.generated',
-                'ip_address' => $r->ip(),
-                'metadata' => json_encode([
-                    'activity_id' => $activity,
-                    'list_id' => $list->id,
-                    'items' => count($items),
-                    'total_net' => $totalNet,
-                    'warnings' => $warnings,
-                ]),
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-
-            return $list;
-        });
-
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Daftar nominatif dibuat ('.$list->items()->count().' baris).']);
-
-        return redirect('/kegiatan/'.$activity.'/keuangan/nominatif');
+        return [$items, $warnings];
     }
 
     public function transitionNominative(Request $r, int $activity, int $list): RedirectResponse

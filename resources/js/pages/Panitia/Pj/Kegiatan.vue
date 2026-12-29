@@ -9,6 +9,7 @@ import StatusPill from '@/components/StatusPill.vue';
 import { buttonVariants } from '@/components/ui/button';
 
 import { formatStatusLabel } from '@/lib/status';
+import { dateKey } from '@/lib/date';
 
 const props = defineProps<{
     position: string;
@@ -38,7 +39,7 @@ const dateFormat = new Intl.DateTimeFormat('id-ID', {
 
 const fmtDate = (value: unknown): string => {
     if (!value) return '-';
-    const parsed = new Date(`${String(value).slice(0, 10)}T00:00:00Z`);
+    const parsed = new Date(`${dateKey(String(value))}T00:00:00Z`);
     return Number.isNaN(parsed.getTime())
         ? String(value)
         : dateFormat.format(parsed);

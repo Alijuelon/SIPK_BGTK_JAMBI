@@ -8,6 +8,27 @@ use Illuminate\Support\Facades\DB;
 
 class CommitteeAccess
 {
+    /** @var list<string> */
+    private const ALL_POSITIONS = ['pj', 'ketua', 'anggota', 'keuangan'];
+
+    /** @var array<string, string> kategori dokumen => posisi pengelola */
+    private const DOCUMENT_MANAGERS = [
+        'kak' => 'ketua',
+        'tor' => 'ketua',
+        'rab' => 'ketua',
+        'dokumentasi' => 'anggota',
+        'spj' => 'keuangan',
+    ];
+
+    /** @var array<string, string> kategori dokumen => posisi peninjau */
+    private const DOCUMENT_REVIEWERS = [
+        'kak' => 'pj',
+        'tor' => 'pj',
+        'rab' => 'keuangan',
+        'dokumentasi' => 'ketua',
+        'spj' => 'keuangan',
+    ];
+
     public static function position(User $user, int $activityId): ?string
     {
         $pos = DB::table('activity_committees')
@@ -19,8 +40,8 @@ class CommitteeAccess
     }
 
     /**
-     * Pengelolaan peserta: Ketua penuh; Anggota terbatas (verifikasi berkas &
-     * lihat daftar/kelas/sesi); PJ hanya lihat; Keuangan tidak boleh.
+     * Pengelolaan peserta: Anggota memverifikasi berkas, Ketua menetapkan
+     * peserta, PJ hanya lihat, Keuangan tidak boleh.
      */
     public static function canViewParticipants(User $user, int $activityId): bool
     {
@@ -29,7 +50,7 @@ class CommitteeAccess
 
     public static function canReviewApplications(User $user, int $activityId): bool
     {
-        return self::hasAnyPosition($user, $activityId, ['ketua', 'anggota']);
+        return self::hasAnyPosition($user, $activityId, ['anggota']);
     }
 
     public static function canManageParticipants(User $user, int $activityId): bool
@@ -38,8 +59,8 @@ class CommitteeAccess
     }
 
     /**
-     * Pembelajaran, kelas, sesi, bank soal, tugas, penilaian, dan RTL:
-     * panitia hanya memantau; pengelolaannya oleh fasilitator.
+     * Kelas & jadwal sesi dikelola Anggota panitia; bank soal, tugas, dan
+     * penilaian dikelola fasilitator. PJ & Ketua hanya memantau.
      */
     public static function canViewLearning(User $user, int $activityId): bool
     {
@@ -48,7 +69,13 @@ class CommitteeAccess
 
     public static function canManageClasses(User $user, int $activityId): bool
     {
-        return self::isActivityFacilitator($user, $activityId);
+        return self::hasAnyPosition($user, $activityId, ['anggota']);
+    }
+
+    /** Materi kelas: Anggota panitia; fasilitator hanya di sesi yang ia ampu. */
+    public static function canManageMaterials(User $user, int $activityId): bool
+    {
+        return self::hasAnyPosition($user, $activityId, ['anggota']);
     }
 
     public static function canManageLearning(User $user, int $activityId): bool
@@ -63,8 +90,8 @@ class CommitteeAccess
     }
 
     /**
-     * Presensi & dokumentasi: Ketua & Anggota penuh; PJ hanya lihat;
-     * Keuangan tidak boleh.
+     * Presensi & dokumentasi: dikelola Anggota; PJ & Ketua memantau;
+     * Keuangan hanya menarik rekap hadir.
      */
     public static function canViewAttendance(User $user, int $activityId): bool
     {
@@ -73,17 +100,23 @@ class CommitteeAccess
 
     public static function canManageAttendance(User $user, int $activityId): bool
     {
-        return self::hasAnyPosition($user, $activityId, ['ketua', 'anggota']);
+        return self::hasAnyPosition($user, $activityId, ['anggota']);
+    }
+
+    public static function canViewAttendanceRecap(User $user, int $activityId): bool
+    {
+        return self::hasAnyPosition($user, $activityId, self::ALL_POSITIONS);
     }
 
     public static function canDisplayQr(User $user, int $activityId): bool
     {
-        return self::hasAnyPosition($user, $activityId, ['pj', 'ketua', 'anggota']);
+        return self::hasAnyPosition($user, $activityId, ['anggota']);
     }
 
     /**
-     * Dokumen & operasional kegiatan: PJ, Ketua, Anggota, dan Keuangan dapat
-     * melihat; Ketua & Anggota mengelola; Keuangan hanya dokumen SPJ.
+     * Dokumen & operasional kegiatan dapat dilihat semua posisi. Pengelolaan
+     * mengikuti jenisnya: lihat DOCUMENT_MANAGERS dan DOCUMENT_REVIEWERS.
+     * Logistik dikelola bersama oleh Ketua & Anggota.
      */
     public static function canViewOperations(User $user, int $activityId): bool
     {
@@ -95,14 +128,33 @@ class CommitteeAccess
         return self::hasAnyPosition($user, $activityId, ['ketua', 'anggota']);
     }
 
-    public static function canManageFinanceDocuments(User $user, int $activityId): bool
+    /** @return list<string> */
+    public static function manageableDocumentCategories(User $user, int $activityId): array
     {
-        return self::hasAnyPosition($user, $activityId, ['keuangan']);
+        return self::categoriesFor(self::DOCUMENT_MANAGERS, self::position($user, $activityId));
     }
 
-    public static function canReviewDocuments(User $user, int $activityId): bool
+    /** @return list<string> */
+    public static function reviewableDocumentCategories(User $user, int $activityId): array
+    {
+        return self::categoriesFor(self::DOCUMENT_REVIEWERS, self::position($user, $activityId));
+    }
+
+    /** RAB disusun Ketua, dilihat PJ & Keuangan; Anggota tidak mengakses. */
+    public static function canManageRab(User $user, int $activityId): bool
+    {
+        return self::hasAnyPosition($user, $activityId, ['ketua']);
+    }
+
+    public static function canViewRab(User $user, int $activityId): bool
     {
         return self::hasAnyPosition($user, $activityId, ['pj', 'ketua', 'keuangan']);
+    }
+
+    /** Berita acara, notula, dan daftar hadir panitia/narasumber. */
+    public static function canManageFieldRecords(User $user, int $activityId): bool
+    {
+        return self::hasAnyPosition($user, $activityId, ['anggota']);
     }
 
     /** Pengesahan notula/berita acara hanya oleh PJ. */
@@ -134,7 +186,18 @@ class CommitteeAccess
     /**
      * Kelulusan & laporan: penetapan kelulusan oleh Ketua; finalisasi,
      * buka kembali, dan persetujuan internal laporan akhir oleh PJ.
+     * Setelah final, Anggota menerbitkan e-sertifikat.
      */
+    public static function canViewGraduation(User $user, int $activityId): bool
+    {
+        return self::hasAnyPosition($user, $activityId, ['pj', 'ketua', 'anggota']);
+    }
+
+    public static function canIssueCertificates(User $user, int $activityId): bool
+    {
+        return self::hasAnyPosition($user, $activityId, ['anggota']);
+    }
+
     public static function canDecideGraduation(User $user, int $activityId): bool
     {
         return self::hasAnyPosition($user, $activityId, ['ketua']);
@@ -171,6 +234,15 @@ class CommitteeAccess
     public static function hasAnyPosition(User $user, int $activityId, array $positions): bool
     {
         return in_array(self::position($user, $activityId), $positions, true);
+    }
+
+    /**
+     * @param  array<string, string>  $map
+     * @return list<string>
+     */
+    private static function categoriesFor(array $map, ?string $position): array
+    {
+        return $position === null ? [] : array_keys($map, $position, true);
     }
 
     public static function isSessionFacilitator(User $user, ClassSession $session): bool

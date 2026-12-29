@@ -93,6 +93,7 @@ class AuditActionLabel
         'super_admin.admin_deleted' => 'Menghapus akun Admin BGTK',
         'super_admin.account_recovered' => 'Memulihkan akses akun',
         'super_admin.security_updated' => 'Memperbarui kebijakan keamanan',
+        'super_admin.office_updated' => 'Memperbarui identitas balai',
         'super_admin.integration_saved' => 'Memperbarui konfigurasi integrasi',
         'super_admin.integration_tested' => 'Menguji koneksi integrasi',
         'admin_account.created' => 'Membuat akun operasional',

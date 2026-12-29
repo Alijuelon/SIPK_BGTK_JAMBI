@@ -13,6 +13,7 @@ use App\Services\GraduationRecommendationService;
 use App\Services\NotificationDispatchService;
 use App\Services\OfficialDocumentService;
 use App\Support\CommitteeAccess;
+use App\Support\OfficeIdentity;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -641,19 +642,36 @@ class GraduationController extends Controller
             $lines .= '<tr><td>'.($index + 1).'</td><td>'.e((string) ($row['name'] ?? '-')).'</td><td>'.e($resultLabel).'</td><td>'.e((string) ($row['final_score'] ?? '-')).'</td><td>'.e((string) ($row['reason'] ?? '-')).'</td></tr>';
         }
         $title = e((string) $activity->title);
-        $number = 'BA-KEL/'.e((string) ($activity->code ?: $activity->id)).'/'.now()->format('Y');
-        $period = e($activity->starts_at->format('d-m-Y').' s.d. '.$activity->ends_at->format('d-m-Y'));
-        $date = now()->format('d-m-Y');
+        $final = $activity->graduation_finalized_at;
+        $issued = $final ?? now();
+        $number = 'BA-KEL/'.e((string) ($activity->code ?: $activity->id)).'/'.$issued->format('Y');
+        $period = e($activity->starts_at->translatedFormat('d F Y').' s.d. '.$activity->ends_at->translatedFormat('d F Y'));
+        $location = e((string) ($activity->location ?: '-'));
+        $date = $issued->translatedFormat('l, d F Y');
+        $office = e(OfficeIdentity::name());
+        $city = e(OfficeIdentity::get('city'));
+        $undecided = $rows->count() - $passed - $failed;
+        $draft = $final ? '' : '<p class="draft">DRAF: kelulusan belum difinalkan'.($undecided > 0 ? ", {$undecided} peserta belum ditetapkan" : '').'.</p>';
+        $members = DB::table('activity_committees')->join('users', 'users.id', '=', 'activity_committees.user_id')
+            ->leftJoin('gtk_profiles', 'gtk_profiles.user_id', '=', 'users.id')
+            ->where('activity_committees.activity_id', $activity->id)
+            ->get(['users.name', 'gtk_profiles.nip', 'activity_committees.position'])->keyBy('position');
+        $signature = fn (string $position, string $label) => "{$label},<div class=\"space\"></div><strong>".e($members->get($position)->name ?? OfficeIdentity::BLANK_NAME).'</strong><br>NIP. '.e($members->get($position)->nip ?? '-');
+        $signPj = $signature('pj', 'Penanggung Jawab');
+        $signKetua = $signature('ketua', 'Ketua Panitia');
 
         $html = <<<HTML
 <!doctype html><html lang="id"><head><meta charset="utf-8">
-<style>body{font-family:DejaVu Sans,sans-serif;font-size:11px;color:#17233C}table{width:100%;border-collapse:collapse;margin-top:8px}th,td{border:1px solid #CBD5E1;padding:4px 6px;text-align:left}th{background:#EFF6FF}h1{font-size:15px;text-align:center;margin:0} .sub{text-align:center;margin-bottom:14px}</style>
+<style>body{font-family:DejaVu Sans,sans-serif;font-size:11px;color:#17233C}table{width:100%;border-collapse:collapse;margin-top:8px}th,td{border:1px solid #CBD5E1;padding:4px 6px;text-align:left}th{background:#EFF6FF}h1{font-size:15px;text-align:center;margin:0} .sub{text-align:center;margin-bottom:14px}.kop{text-align:center;border-bottom:2px solid #17233C;padding-bottom:6px;margin-bottom:14px;font-weight:bold;text-transform:uppercase}.draft{text-align:center;color:#B45309;font-weight:bold}.sig{margin-top:24px;page-break-inside:avoid}.sig td{border:none;width:50%;text-align:center;vertical-align:top}.space{height:46px}</style>
 </head><body>
+<div class="kop">Kementerian Pendidikan Dasar dan Menengah<br>{$office}</div>
 <h1>BERITA ACARA KELULUSAN</h1>
 <div class="sub">Nomor: {$number}</div>
-<p>Kegiatan <strong>{$title}</strong> dilaksanakan pada {$period}. Berdasarkan rapat penentuan kelulusan, ditetapkan {$passed} peserta Lulus dan {$failed} peserta Tidak Lulus.</p>
+{$draft}
+<p>Kegiatan <strong>{$title}</strong> dilaksanakan pada {$period} di {$location}. Berdasarkan rapat penentuan kelulusan, ditetapkan {$passed} peserta Lulus dan {$failed} peserta Tidak Lulus.</p>
 <table><tr><th>No</th><th>Nama Peserta</th><th>Hasil</th><th>Nilai Akhir</th><th>Keterangan</th></tr>{$lines}</table>
-<p style="margin-top:24px">Ditetapkan pada {$date}.</p>
+<p style="margin-top:18px">Ditetapkan di {$city} pada {$date}.</p>
+<table class="sig"><tr><td>{$signPj}</td><td>{$signKetua}</td></tr></table>
 </body></html>
 HTML;
 
@@ -703,7 +721,8 @@ HTML;
         abort_if($activity->final_report_status === 'submitted', 422, 'Laporan akhir sudah diajukan dan menunggu persetujuan internal PJ.');
         abort_if($activity->final_report_status === 'internally_approved', 422, 'Laporan akhir sudah disetujui internal dan menunggu pengesahan Pimpinan.');
 
-        $path = $activity->final_report_path && Storage::disk('private')->exists($activity->final_report_path)
+        // Laporan buatan sistem disusun ulang agar memuat data terbaru saat diajukan.
+        $path = $activity->final_report_path && ! $archive->isGenerated($activity) && Storage::disk('private')->exists($activity->final_report_path)
             ? (string) $activity->final_report_path
             : $archive->generateFinalReport($activity);
         $activity->update([

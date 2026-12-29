@@ -86,7 +86,14 @@ it('handles bulk attendance route before record route and scopes export csv', fu
         'qr_secret_encrypted' => bin2hex(random_bytes(8)),
     ]);
 
+    $anggota = User::factory()->create(['is_active' => true]);
+    $anggota->roles()->create(['role' => 'panitia']);
+    $activity->committees()->create(['user_id' => $anggota->id, 'position' => 'anggota']);
+
     $this->actingAs($ketua)
+        ->patch("/sesi/{$s1->id}/presensi/bulk", ['action' => 'validate', 'record_ids' => []])
+        ->assertForbidden();
+    $this->actingAs($anggota)
         ->patch("/sesi/{$s1->id}/presensi/bulk", ['action' => 'validate', 'record_ids' => []])
         ->assertSessionHasErrors('record_ids');
 
@@ -102,6 +109,7 @@ it('prevents deleting class with sessions or tasks and supports task update', fu
 
     $ketua = User::where('email', 'panitia.ketua@sipk.test')->firstOrFail();
     $facilitator = User::where('email', 'fasilitator.1@sipk.test')->firstOrFail();
+    $anggota = User::where('email', 'panitia.anggota@sipk.test')->firstOrFail();
     $activity = Activity::whereHas('committees', fn ($q) => $q->where('user_id', $ketua->id)->where('position', 'ketua'))
         ->firstOrFail();
 
@@ -119,7 +127,8 @@ it('prevents deleting class with sessions or tasks and supports task update', fu
         'qr_open_after_minutes' => 15,
         'qr_secret_encrypted' => bin2hex(random_bytes(8)),
     ]);
-    $this->actingAs($facilitator)->delete("/panitia/kelas/{$classWithSession->id}")->assertStatus(422);
+    $this->actingAs($facilitator)->delete("/panitia/kelas/{$classWithSession->id}")->assertForbidden();
+    $this->actingAs($anggota)->delete("/panitia/kelas/{$classWithSession->id}")->assertStatus(422);
 
     $classWithTask = ActivityClass::create(['activity_id' => $activity->id, 'name' => 'Kelas Bertugas']);
     ClassSession::create([
@@ -144,7 +153,7 @@ it('prevents deleting class with sessions or tasks and supports task update', fu
         'due_at' => now()->addDays(2),
         'status' => 'published',
     ]);
-    $this->actingAs($facilitator)->delete("/panitia/kelas/{$classWithTask->id}")->assertStatus(422);
+    $this->actingAs($anggota)->delete("/panitia/kelas/{$classWithTask->id}")->assertStatus(422);
 
     $this->actingAs($facilitator)
         ->patch("/panitia/tugas-definisi/{$task->id}", [

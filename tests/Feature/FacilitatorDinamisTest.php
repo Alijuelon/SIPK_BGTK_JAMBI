@@ -450,7 +450,7 @@ it('serves every class menu inside the single class page', function () {
         ->assertInertia(fn (Assert $page) => $page
             ->where('menu', 'kelas')
             ->where('section.activity.id', $activity->id)
-            ->where('section.canManage', true)
+            ->where('section.canManage', false)
             ->has('section.classes', 1)
             ->has('section.sessions', 1));
 
