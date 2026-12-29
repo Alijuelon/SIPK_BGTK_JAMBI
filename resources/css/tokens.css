@@ -1,0 +1,170 @@
+/* ==========================================================================
+   Token desain SIPK BGTK — Soft Blue Glass Panels
+   Satu-satunya tempat nilai mentah (hex, rgb, ukuran, radius, bayangan).
+   Acuan: DESIGN.md. Jangan menulis hex langsung di komponen.
+   ========================================================================== */
+
+:root {
+    color-scheme: light;
+
+    /* ---- Warna inti ---- */
+    --ds-primary: #3b6fd4;
+    --ds-primary-dark: #2f5fc0;
+    --ds-primary-light: #4a7fe3;
+    --ds-chart-active: #5b8def;
+    --ds-chart-inactive: #d6e4fb;
+    --ds-background-start: #eef4ff;
+    --ds-background-end: #dceafb;
+
+    /* ---- Latar aplikasi (mesh gradient, DESIGN.md # Background) ---- */
+    --ds-bg-base-top: #f2f6ff;
+    --ds-bg-base-mid: #e9f1fc;
+    --ds-bg-base-bottom: #f8f0f3;
+    --ds-bg-blob-blue: rgb(91 141 239 / 30%);
+    --ds-bg-blob-mint: rgb(110 214 200 / 32%);
+    --ds-bg-blob-peach: rgb(255 196 150 / 34%);
+    --ds-bg-blob-rose: rgb(247 170 190 / 28%);
+    --ds-bg-blob-gold: rgb(244 205 110 / 22%);
+
+    --ds-text: #17233c;
+    --ds-text-secondary: #4a5874;
+    --ds-text-muted: #6b7893;
+    --ds-surface: #ffffff;
+    --ds-surface-soft: #f3f6fc;
+    --ds-border: #e3eaf6;
+    --ds-input-border: #dce3f0;
+    --ds-success: #15803d;
+    --ds-warning: #b45309;
+    --ds-danger: #b91c1c;
+
+    /* ---- Tag pastel ---- */
+    --ds-tag-blue-bg: #e6eefd;
+    --ds-tag-blue-text: #2f5fc0;
+    --ds-tag-teal-bg: #ddf3f1;
+    --ds-tag-teal-text: #0f766e;
+    --ds-tag-amber-bg: #fdf0dc;
+    --ds-tag-amber-text: #9a5b0a;
+    --ds-tag-rose-bg: #fce6ec;
+    --ds-tag-rose-text: #a12a4b;
+    --ds-tag-green-bg: #e1f4e7;
+    --ds-tag-green-text: #15803d;
+    --ds-tag-slate-bg: #edf1f7;
+    --ds-tag-slate-text: #475569;
+    --ds-tag-red-bg: #fde8e8;
+    --ds-tag-red-text: #b91c1c;
+
+    /* ---- Ikon semantik (kontras AA pada latar terang) ---- */
+    --ds-icon-sky: #0e6ba8;
+    --ds-icon-violet: #5b3fb8;
+
+    /* ---- Permukaan kaca (Panel) & kartu (Card) ---- */
+    --ds-panel-bg: rgb(255 255 255 / 45%);
+    --ds-panel-border: rgb(255 255 255 / 70%);
+    --ds-panel-fallback-bg: rgb(255 255 255 / 75%);
+    --ds-panel-blur: 20px;
+    --ds-panel-padding: 6px;
+    --ds-panel-padding-mobile: 6px;
+    --ds-card-padding: 16px;
+    --ds-card-padding-mobile: 16px;
+
+    /* ---- Dashboard ringkas (semua halaman beranda peran) ---- */
+    --ds-dash-panel-padding: 4px;
+    --ds-dash-card-padding: 10px;
+    --ds-dash-radius-panel: 18px;
+    --ds-dash-radius-card: 13px;
+    --ds-dash-radius-inner: 10px;
+    --ds-dash-stat-size: 20px;
+    --ds-dash-card-header-mb: 10px;
+    --ds-dash-compact-panel-padding: 3px;
+    --ds-dash-compact-card-padding: 8px;
+    --ds-dash-compact-stat-size: 16px;
+    --ds-dash-compact-small-size: 11px;
+
+    /* ---- Modal / drawer ---- */
+    --ds-overlay-bg: rgb(23 35 60 / 30%);
+    --ds-overlay-blur: 4px;
+    --ds-overlay-bg-strong: rgb(15 23 42 / 42%);
+    --ds-overlay-blur-strong: 12px;
+
+    /* ---- Rail biru glossy ---- */
+    --ds-rail-from: rgb(74 127 227 / 92%);
+    --ds-rail-to: rgb(47 95 192 / 92%);
+    --ds-rail-from-solid: #4a7fe3;
+    --ds-rail-to-solid: #2f5fc0;
+    --ds-rail-highlight: rgb(255 255 255 / 12%);
+    --ds-rail-top-edge: rgb(255 255 255 / 35%);
+    --ds-rail-bottom-shade: rgb(15 35 85 / 20%);
+    --ds-rail-shadow: rgb(47 95 192 / 28%);
+    --ds-rail-active-bg: rgb(23 35 60 / 22%);
+    --ds-rail-active-edge: rgb(255 255 255 / 55%);
+    --ds-rail-active-glow: rgb(255 255 255 / 25%);
+    --ds-rail-hover-bg: rgb(255 255 255 / 12%);
+    --ds-rail-inactive-opacity: 0.8;
+    --ds-rail-icon: rgb(255 255 255 / 80%);
+    --ds-rail-icon-strong: #ffffff;
+    --ds-rail-active-ring: rgb(255 255 255 / 35%);
+    --ds-rail-divider: rgb(255 255 255 / 18%);
+
+    /* ---- Tipografi ---- */
+    --ds-font-family:
+        'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif,
+        'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
+        'Noto Color Emoji';
+    --ds-text-page-title-size: 20px;
+    --ds-text-page-title-weight: 700;
+    --ds-text-card-title-size: 14px;
+    --ds-text-card-title-weight: 700;
+    --ds-text-body-size: 13px;
+    --ds-text-body-weight: 400;
+    --ds-text-small-size: 12px;
+    --ds-text-small-weight: 400;
+    --ds-text-input-size: 13px;
+    --ds-text-input-weight: 400;
+    --ds-text-button-size: 13px;
+    --ds-text-button-weight: 600;
+    --ds-text-menu-size: 13px;
+    --ds-text-menu-weight: 500;
+    --ds-text-table-head-size: 11px;
+    --ds-text-table-head-weight: 600;
+    --ds-text-table-cell-size: 12px;
+    --ds-text-table-cell-weight: 500;
+    --ds-text-tag-size: 11px;
+    --ds-text-tag-weight: 600;
+    --ds-text-stat-size: 24px;
+    --ds-text-stat-weight: 700;
+
+    /* ---- Radius ---- */
+    --ds-radius-panel: 28px;
+    --ds-radius-card: 20px;
+    --ds-radius-inner: 16px;
+    --ds-radius-input: 10px;
+    --ds-radius-button: 12px;
+    --ds-radius-pill: 999px;
+    --ds-radius-rail-frame: 32px;
+    --ds-radius-rail: 26px;
+
+    /* ---- Bayangan ---- */
+    --ds-shadow-card: 0 1px 2px rgb(23 35 60 / 4%), 0 8px 24px rgb(59 111 212 / 8%);
+    --ds-shadow-halo: 0 12px 40px rgb(47 95 192 / 12%);
+    --ds-shadow-item: 0 1px 2px rgb(23 35 60 / 4%);
+
+    /* ---- Jarak & tata letak ---- */
+    --ds-space-unit: 8px;
+    --ds-gap: 12px;
+    --ds-halo-padding: 6px;
+    --ds-rail-width: 72px;
+    --ds-rail-width-expanded: 232px;
+    --ds-rail-margin: 12px;
+    --ds-rail-frame-padding: 6px;
+    --ds-topbar-height: 56px;
+    --ds-content-edge: 20px;
+    --ds-panel-inset: calc(var(--ds-panel-padding) + 1px);
+
+    /* ---- Fokus ---- */
+    --ds-focus-ring: rgb(59 111 212 / 35%);
+
+    /* ---- Animasi ---- */
+    --ds-motion-fast: 150ms;
+    --ds-motion-base: 250ms;
+    --ds-motion-slow: 600ms;
+}

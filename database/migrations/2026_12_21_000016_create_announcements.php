@@ -1,0 +1,3 @@
+<?php
+use Illuminate\Database\Migrations\Migration; use Illuminate\Database\Schema\Blueprint; use Illuminate\Support\Facades\Schema;
+return new class extends Migration { public function up():void {Schema::create('announcements',function(Blueprint $t){$t->id();$t->string('title');$t->string('slug')->unique();$t->string('category');$t->string('summary');$t->longText('body');$t->timestamp('published_at')->nullable();$t->string('status')->default('draft');$t->boolean('pinned')->default(false);$t->foreignUuid('author_id')->constrained('users');$t->timestamps();});}public function down():void{Schema::dropIfExists('announcements');}};

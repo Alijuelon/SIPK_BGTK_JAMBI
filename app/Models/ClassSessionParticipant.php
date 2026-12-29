@@ -1,0 +1,1 @@
+<?php namespace App\Models; use Illuminate\Database\Eloquent\Model; class ClassSessionParticipant extends Model { protected $guarded=[]; public function session(){return $this->belongsTo(ClassSession::class,'class_session_id');} }

@@ -1,0 +1,2182 @@
+{
+ "generated": "2026-12-22",
+ "baseUrl": "http://localhost:8000",
+ "note": "Baseline visual dari audit MCP; screenshot full-page. Rekam ulang & bandingkan piksel setelah instalasi @playwright/test diizinkan.",
+ "screenshots": [
+  {
+   "path": "screens/_probe/probe-360x740.png",
+   "sha256": "0874cc9ee1cf94bc7993f2445552200f56b648c051530656e2140a0ce3af8554",
+   "bytes": 77571
+  },
+  {
+   "path": "screens/admin_bgtk/admin-bgtk-1280x720.png",
+   "sha256": "450f4b40ce527793d6c6ef67e04ef689f0bf38e32e4249892c7df3fc1d6e1afb",
+   "bytes": 315906
+  },
+  {
+   "path": "screens/admin_bgtk/admin-bgtk-1440x900.png",
+   "sha256": "3f7bacb568fe4bd6d9bda0b1f54bd63bab8238395d540069bac0e246acaa4f1d",
+   "bytes": 314805
+  },
+  {
+   "path": "screens/admin_bgtk/admin-bgtk-360x740.png",
+   "sha256": "254a06bbb1ae5783ba4e603276470df6729f6be0e95f6fa8f3452901b19b1b4d",
+   "bytes": 196897
+  },
+  {
+   "path": "screens/admin_bgtk/admin-bgtk-768x1024.png",
+   "sha256": "7a35a1f9eee6e4df6fc290d6eb414fe8eeb77b467cdd7e0eb6214a3e70b2618a",
+   "bytes": 332207
+  },
+  {
+   "path": "screens/admin_bgtk/admin-bgtk-accounts-1280x720.png",
+   "sha256": "2a1076bbdc27d0f251f8f55c55755ea7abe171558e7791ce2a5179ae9eff817e",
+   "bytes": 347362
+  },
+  {
+   "path": "screens/admin_bgtk/admin-bgtk-accounts-1440x900.png",
+   "sha256": "b715999538e1d3ac48b7cd7dffebfb60ab318f9cd3e85b1988412f6b6cdee754",
+   "bytes": 369602
+  },
+  {
+   "path": "screens/admin_bgtk/admin-bgtk-accounts-360x740.png",
+   "sha256": "3f54762f905e11c875eea6ca2bec5a50e4a6457999d075c77e10dc686ec2d071",
+   "bytes": 209178
+  },
+  {
+   "path": "screens/admin_bgtk/admin-bgtk-accounts-768x1024.png",
+   "sha256": "f69123ee2502622a195bedbe0facd077643c3e6bdfeed70e98589b79559241ab",
+   "bytes": 384926
+  },
+  {
+   "path": "screens/admin_bgtk/admin-bgtk-activities-1280x720.png",
+   "sha256": "2b1f0d954443ab1989cd2145bdadef59db0a534e03960d6decd8416852975ff7",
+   "bytes": 165203
+  },
+  {
+   "path": "screens/admin_bgtk/admin-bgtk-activities-1440x900.png",
+   "sha256": "d86a4c943f06c1f6b74ace49abe5110fcfa79c8316d9c21cd12d7eb64be3b9a9",
+   "bytes": 183620
+  },
+  {
+   "path": "screens/admin_bgtk/admin-bgtk-activities-360x740.png",
+   "sha256": "2ff774e10ecf929046eb55fc60a33980759efa8cf2bd9ace1b23c86ac113e240",
+   "bytes": 58924
+  },
+  {
+   "path": "screens/admin_bgtk/admin-bgtk-activities-768x1024.png",
+   "sha256": "69e2e8b27de353ffe7dd8e7e9640f946807ed7489789fa9c7b20ec2a6ba211cb",
+   "bytes": 172480
+  },
+  {
+   "path": "screens/admin_bgtk/admin-bgtk-activities-create-1280x720.png",
+   "sha256": "154d11b7ac1cd50a0b3956d6b9f73e87ec246242dc39f3e3e4c4ebb3e311b63a",
+   "bytes": 186305
+  },
+  {
+   "path": "screens/admin_bgtk/admin-bgtk-activities-create-1440x900.png",
+   "sha256": "f6d1cf097cab38b1059a13bd6c1f8a80ba0d5451d4c165200e0c3a1867c72d41",
+   "bytes": 195126
+  },
+  {
+   "path": "screens/admin_bgtk/admin-bgtk-activities-create-360x740.png",
+   "sha256": "8138a4a26c63857a9e30a94f309ff2d07ddee7040bfbdbb8dc89922b0b3ac185",
+   "bytes": 78889
+  },
+  {
+   "path": "screens/admin_bgtk/admin-bgtk-activities-create-768x1024.png",
+   "sha256": "6dc3931438f2b5ad65d229fc09c5044371a03a2115f149e4b19e8367af36e791",
+   "bytes": 185015
+  },
+  {
+   "path": "screens/admin_bgtk/admin-bgtk-announcements-1280x720.png",
+   "sha256": "eac419a0496cc972045ec3a18a9fa0bb6cf51420340c6d60bb97fed6a2519089",
+   "bytes": 205456
+  },
+  {
+   "path": "screens/admin_bgtk/admin-bgtk-announcements-1440x900.png",
+   "sha256": "c125a3659152c15033cfd84771afc9e9ac7704d0ae553b72779349711b45de4c",
+   "bytes": 212407
+  },
+  {
+   "path": "screens/admin_bgtk/admin-bgtk-announcements-360x740.png",
+   "sha256": "f2667f3bf70b6213829fb42e9f189b5c24a65ad6d8e67880969008e968ca818d",
+   "bytes": 89036
+  },
+  {
+   "path": "screens/admin_bgtk/admin-bgtk-announcements-768x1024.png",
+   "sha256": "9f4f42bc4b29650efd183ec67a149e4540f63e5f6f92a6866993d1f839e68fb6",
+   "bytes": 195575
+  },
+  {
+   "path": "screens/admin_bgtk/admin-bgtk-delegations-1280x720.png",
+   "sha256": "a49aa67a726f69ffbd1f55895ab906d67c11d5bb633e00d383452fba3563f2f1",
+   "bytes": 149345
+  },
+  {
+   "path": "screens/admin_bgtk/admin-bgtk-delegations-1440x900.png",
+   "sha256": "47b7a7af50eda32ffce783590f65b4244ec2b1d2248237dfecfe6c01e2ae9e46",
+   "bytes": 168257
+  },
+  {
+   "path": "screens/admin_bgtk/admin-bgtk-delegations-360x740.png",
+   "sha256": "b50e9a96aff32973e6ea9d53c33906b2c9739864703eeed670226156e9bb83ed",
+   "bytes": 43186
+  },
+  {
+   "path": "screens/admin_bgtk/admin-bgtk-delegations-768x1024.png",
+   "sha256": "8ce3b873cce14c5c3f9aabf29e7c7b289f2bef97c02a439e4b1dd22f83691628",
+   "bytes": 156991
+  },
+  {
+   "path": "screens/admin_bgtk/admin-bgtk-master-regions-1280x720.png",
+   "sha256": "e0ea3aace48ec46a4efa3bac667b4fa7797e733ab1323f1e11496ecf0e038c04",
+   "bytes": 160607
+  },
+  {
+   "path": "screens/admin_bgtk/admin-bgtk-master-regions-1440x900.png",
+   "sha256": "a9f9b5412bbd3977a922acf90de35f69d3c6c4d5837500e4a45943b7488e6c93",
+   "bytes": 180021
+  },
+  {
+   "path": "screens/admin_bgtk/admin-bgtk-master-regions-360x740.png",
+   "sha256": "fb40ae3cab174f7cae354a0fc69895782728aba9041358ec63333fa2107ba041",
+   "bytes": 53771
+  },
+  {
+   "path": "screens/admin_bgtk/admin-bgtk-master-regions-768x1024.png",
+   "sha256": "0245965fb98dbfb73e7eb6c9341e74051e2a18854623ec3237cb74ee4adebb14",
+   "bytes": 169216
+  },
+  {
+   "path": "screens/admin_bgtk/keuangan-1280x720.png",
+   "sha256": "a8dacdffac448d88a8bd59da5a159fd3b5834cba2cb76bbe80f7cf97d39318f2",
+   "bytes": 378460
+  },
+  {
+   "path": "screens/admin_bgtk/keuangan-1440x900.png",
+   "sha256": "2d82497da65626102d3d139e61eb22cc814eb50a3185cc029dc05f0490506b83",
+   "bytes": 388244
+  },
+  {
+   "path": "screens/admin_bgtk/keuangan-360x740.png",
+   "sha256": "9149a93052f55d1b4d71b65a4c3fa9c3c4410d4f7a59f7c11ae2f2ff1d1a85e3",
+   "bytes": 239196
+  },
+  {
+   "path": "screens/admin_bgtk/keuangan-768x1024.png",
+   "sha256": "6ed0073ff59429b8dda46c67a66aebd9fdb46f6ca86fdbccc88bde78108e3c67",
+   "bytes": 397712
+  },
+  {
+   "path": "screens/admin_bgtk/settings-profile-1280x720.png",
+   "sha256": "46284b7eb9a04fb935bf8cae70f73d44f224f5f64084a664619a5ee809f4ac48",
+   "bytes": 201350
+  },
+  {
+   "path": "screens/admin_bgtk/settings-profile-1440x900.png",
+   "sha256": "7eabaed156124fbf1b2cce9101920d6f1ca8ad17937b906e7358055b9748dc4d",
+   "bytes": 216555
+  },
+  {
+   "path": "screens/admin_bgtk/settings-profile-360x740.png",
+   "sha256": "30cc00c49a61a91113c0908c90dd551c341e49c9b2906ca354001a4af4622677",
+   "bytes": 90618
+  },
+  {
+   "path": "screens/admin_bgtk/settings-profile-768x1024.png",
+   "sha256": "ac9c9e0c9d0daca409f9aa81b2d6dd71968f18155eaf19dd63c6c848e88ec329",
+   "bytes": 204401
+  },
+  {
+   "path": "screens/admin_bgtk/settings-security-1280x720.png",
+   "sha256": "be44c309f5885fd018b3e4ad85fc2a3327fe408be498086d496572489b086950",
+   "bytes": 148816
+  },
+  {
+   "path": "screens/admin_bgtk/settings-security-1440x900.png",
+   "sha256": "7d59ac540680e57b33e1201f95e189f98cf1893da1fa35750352e82330ec3246",
+   "bytes": 195787
+  },
+  {
+   "path": "screens/admin_bgtk/settings-security-360x740.png",
+   "sha256": "552ff63e70bcb42ed418f6a0870d8003c5d7785c1b3680b300ad0ec1efe4bd34",
+   "bytes": 61782
+  },
+  {
+   "path": "screens/admin_bgtk/settings-security-768x1024.png",
+   "sha256": "fa1a3fa57be6d47d5d706d8917df46b46283caa4d0b5475ee0d5868e3c954ed9",
+   "bytes": 139779
+  },
+  {
+   "path": "screens/bendahara/keuangan-1280x720.png",
+   "sha256": "2d4d1b23e531e5d833d11f06bc1d7b3675baf0bb2c0a8b64a009265c05f1db20",
+   "bytes": 366752
+  },
+  {
+   "path": "screens/bendahara/keuangan-1440x900.png",
+   "sha256": "f122e1f9a35e00c2c1e35236e183e8a30cc1399a5853541052cafd3a3e97a362",
+   "bytes": 375657
+  },
+  {
+   "path": "screens/bendahara/keuangan-360x740.png",
+   "sha256": "a12cdb91d564c7c0b7c80d92573072160f974171d0ae434c2b601e4b84a33e15",
+   "bytes": 239890
+  },
+  {
+   "path": "screens/bendahara/keuangan-768x1024.png",
+   "sha256": "aef07dd40accaf897d36306041f3e4eae86a39491362a3654a3579fdb9983b16",
+   "bytes": 385559
+  },
+  {
+   "path": "screens/errors/419-1280x720.png",
+   "sha256": "f2768ca7dbe7a99e318c1abb6404564ab25c8dcbf78d2e9423e4681bb5c3fa85",
+   "bytes": 205646
+  },
+  {
+   "path": "screens/errors/429-1280x720.png",
+   "sha256": "2149f3733b86e74d4a7d215ec0b7faac4849197b12a5f9e4d6ae3c467a973972",
+   "bytes": 96929
+  },
+  {
+   "path": "screens/errors/halaman-tidak-ada-1280x720.png",
+   "sha256": "2149f3733b86e74d4a7d215ec0b7faac4849197b12a5f9e4d6ae3c467a973972",
+   "bytes": 96929
+  },
+  {
+   "path": "screens/errors/halaman-tidak-ada-1440x900.png",
+   "sha256": "0d1e5c1337c8cf0ddd9788cadc3003716b0cd88b0114b36f4a7988863437b87c",
+   "bytes": 142982
+  },
+  {
+   "path": "screens/errors/halaman-tidak-ada-360x740.png",
+   "sha256": "174e041a4d0cda89fd36dee05e607dd6e9568c786509a77fd94b380f97bd5e26",
+   "bytes": 57317
+  },
+  {
+   "path": "screens/errors/halaman-tidak-ada-768x1024.png",
+   "sha256": "769f0b3e6f1a8ea4de7ee6c115875b50507213381be1ff5b14f653604a27f81c",
+   "bytes": 90087
+  },
+  {
+   "path": "screens/errors/kegiatan-999999-kelulusan-1280x720.png",
+   "sha256": "2149f3733b86e74d4a7d215ec0b7faac4849197b12a5f9e4d6ae3c467a973972",
+   "bytes": 96929
+  },
+  {
+   "path": "screens/errors/kegiatan-999999-kelulusan-1440x900.png",
+   "sha256": "0d1e5c1337c8cf0ddd9788cadc3003716b0cd88b0114b36f4a7988863437b87c",
+   "bytes": 142982
+  },
+  {
+   "path": "screens/errors/kegiatan-999999-kelulusan-360x740.png",
+   "sha256": "174e041a4d0cda89fd36dee05e607dd6e9568c786509a77fd94b380f97bd5e26",
+   "bytes": 57317
+  },
+  {
+   "path": "screens/errors/kegiatan-999999-kelulusan-768x1024.png",
+   "sha256": "769f0b3e6f1a8ea4de7ee6c115875b50507213381be1ff5b14f653604a27f81c",
+   "bytes": 90087
+  },
+  {
+   "path": "screens/errors/super-admin-1280x720.png",
+   "sha256": "5e3a7f2073141c09c6fd866abe626bc9d492a1f8624811ce6f1ff2c8c424e901",
+   "bytes": 178086
+  },
+  {
+   "path": "screens/errors/super-admin-1440x900.png",
+   "sha256": "777c48ea1b6c4753859ba7aebf23171e8010453de9d46241170830dcbe8c2f03",
+   "bytes": 198080
+  },
+  {
+   "path": "screens/errors/super-admin-360x740.png",
+   "sha256": "1e738da3be39b64e9a29f40b3f2c10e9ae2c9102938c39c368be38786fd25837",
+   "bytes": 60652
+  },
+  {
+   "path": "screens/errors/super-admin-768x1024.png",
+   "sha256": "ed11f8e8f9889cd8b7b0d7a25c7eb146c80a9b7afa8e476cbf1d66744bd72e6e",
+   "bytes": 182738
+  },
+  {
+   "path": "screens/fasilitator/fasilitator-rtl-1280x720.png",
+   "sha256": "a0b398d27cb6ec025dbd885f0d7ed1707bd2bce5c502d111d59e58b3a2f386a5",
+   "bytes": 168866
+  },
+  {
+   "path": "screens/fasilitator/fasilitator-rtl-1440x900.png",
+   "sha256": "9068262088e64eb76d5989b654f4b006021afb3b9f4c89f4e6d416ac38b928b0",
+   "bytes": 187605
+  },
+  {
+   "path": "screens/fasilitator/fasilitator-rtl-360x740.png",
+   "sha256": "82d3a8ff8d35a86a86709b3ae483e44b0fcd61d1821d1b6a49d85de11215fa98",
+   "bytes": 66854
+  },
+  {
+   "path": "screens/fasilitator/fasilitator-rtl-768x1024.png",
+   "sha256": "c89f3a94e0e096ce59e53dae8656117512ffdd5bf76531fcea2c05abc7274c8c",
+   "bytes": 177017
+  },
+  {
+   "path": "screens/fasilitator/fasilitator-sesi-1-materi-1280x720.png",
+   "sha256": "2f6afe5b5d5462c3ac6a97d0ab16fcbd56ccd2834ef03329be065b5bc3b90191",
+   "bytes": 155918
+  },
+  {
+   "path": "screens/fasilitator/fasilitator-sesi-1-materi-1440x900.png",
+   "sha256": "5a99249cf60b34f8396cb443139fff043045121a4a1f49e13cda5448448490c6",
+   "bytes": 173857
+  },
+  {
+   "path": "screens/fasilitator/fasilitator-sesi-1-materi-360x740.png",
+   "sha256": "922f890a6cc35273f8818b4828a08668558d0b0fd345a4747e863ccac4bb76e6",
+   "bytes": 57121
+  },
+  {
+   "path": "screens/fasilitator/fasilitator-sesi-1-materi-768x1024.png",
+   "sha256": "1d04c2acab345bf52c659363fd3704826ec6ab57fa99c064344e2ef0dbe28537",
+   "bytes": 163615
+  },
+  {
+   "path": "screens/fasilitator/fasilitator-sesi-1-peserta-1280x720.png",
+   "sha256": "c5dee222c2dfdcd7de18684caddd147e54ad5cc8b160954eab1bc73eecb29c25",
+   "bytes": 153282
+  },
+  {
+   "path": "screens/fasilitator/fasilitator-sesi-1-peserta-1440x900.png",
+   "sha256": "d30b68c23ef66670c87f00f9dc7485748d983eb55d2218c074851a3b70737780",
+   "bytes": 170466
+  },
+  {
+   "path": "screens/fasilitator/fasilitator-sesi-1-peserta-360x740.png",
+   "sha256": "2940a359f9d0974d65cb8575b3309a040657d8ba877efd822033599ba2384622",
+   "bytes": 56070
+  },
+  {
+   "path": "screens/fasilitator/fasilitator-sesi-1-peserta-768x1024.png",
+   "sha256": "49ba61261863b5875a78b218449f02c67265248568d673c8d2aeb4f0f7166769",
+   "bytes": 161314
+  },
+  {
+   "path": "screens/fasilitator/fasilitator-sesi-1-rekap-1280x720.png",
+   "sha256": "e08dba560c866e10ae0f3f173ef4f3bf0c24fa0ce0932deb0268af1e5c2d0703",
+   "bytes": 157071
+  },
+  {
+   "path": "screens/fasilitator/fasilitator-sesi-1-rekap-1440x900.png",
+   "sha256": "4cb31bcd32315747c25e669f6a2cce5473312e63af2f07a404eb77bc63428de3",
+   "bytes": 174970
+  },
+  {
+   "path": "screens/fasilitator/fasilitator-sesi-1-rekap-360x740.png",
+   "sha256": "0b067cdd3597be51631e409366c35e8f2c7d2f9a27e50d9ac0a0ff8d955819fe",
+   "bytes": 58691
+  },
+  {
+   "path": "screens/fasilitator/fasilitator-sesi-1-rekap-768x1024.png",
+   "sha256": "18ce16f14509d4ae3197b0075c021d75e206c48a3fbc20e730a1403e22a92aa4",
+   "bytes": 163991
+  },
+  {
+   "path": "screens/fasilitator/fasilitator-sesi-1280x720.png",
+   "sha256": "7d07c41890fc387a109cf4bbb81a051af19de4a03badba9ba763a8e2acd9a02c",
+   "bytes": 238202
+  },
+  {
+   "path": "screens/fasilitator/fasilitator-sesi-1440x900.png",
+   "sha256": "65bc23fc9fd952f4854a5825c6d05f3bcc79e375e9bd326eca83ed98bbe1ee21",
+   "bytes": 258626
+  },
+  {
+   "path": "screens/fasilitator/fasilitator-sesi-360x740.png",
+   "sha256": "ba90dc90e23e83c4ad22d4057fbcc239826d4b74e4d581d6f455e5a8fe837e36",
+   "bytes": 147172
+  },
+  {
+   "path": "screens/fasilitator/fasilitator-sesi-768x1024.png",
+   "sha256": "7abfbb892d1131505c1e5ec0809ba7cc35c8287b3898f7cc5336a59335945a68",
+   "bytes": 251651
+  },
+  {
+   "path": "screens/fasilitator/settings-profile-1280x720.png",
+   "sha256": "bfdc304be3a8ab6d0d4575356f9da08beb6837962f9cb7c5546d024af37eba86",
+   "bytes": 193991
+  },
+  {
+   "path": "screens/fasilitator/settings-profile-1440x900.png",
+   "sha256": "71484e47b6310d0f0440cd0f094796762a6004ffc758b98ad9e7df3299268379",
+   "bytes": 209001
+  },
+  {
+   "path": "screens/fasilitator/settings-profile-360x740.png",
+   "sha256": "43db3cc24b9f070140797ea03c814a2d70f43e6dbe6914b949492b69992c1530",
+   "bytes": 89642
+  },
+  {
+   "path": "screens/fasilitator/settings-profile-768x1024.png",
+   "sha256": "374043d9b3b1c010abab912018db5421dc233240e1b8507d74b1f9750dcc7bd5",
+   "bytes": 197137
+  },
+  {
+   "path": "screens/kepala_balai/pimpinan-1280x720.png",
+   "sha256": "ebf6954760b8852fc8834ba58fc8cb5dfa410120d08a1b35853fc7524c98ff55",
+   "bytes": 443881
+  },
+  {
+   "path": "screens/kepala_balai/pimpinan-1440x900.png",
+   "sha256": "7a0fe8c73d7bce27654f382dc92d352f3d8955153bdd6775c5a08c22bebda35a",
+   "bytes": 463035
+  },
+  {
+   "path": "screens/kepala_balai/pimpinan-360x740.png",
+   "sha256": "7450a7957a9b6a4623df22aa67dc4fb06bd1d92f3c7714b91e61e08f6fb51c1f",
+   "bytes": 290062
+  },
+  {
+   "path": "screens/kepala_balai/pimpinan-768x1024.png",
+   "sha256": "cd687795942ea73d83861cb7ed24fb30dc4dfd833ab589340aee5f06a1eb0ce9",
+   "bytes": 470182
+  },
+  {
+   "path": "screens/kepala_balai/tte-antrean-1280x720.png",
+   "sha256": "2f073c3b740c9ce7fb4b3bb60e776442b2187ce0497c23f0f746eafc83cc0b76",
+   "bytes": 309685
+  },
+  {
+   "path": "screens/kepala_balai/tte-antrean-1440x900.png",
+   "sha256": "6cdbff0e10111768a22abecbc1bb383a9efcb35c3f0d5805ef84c70a94b944be",
+   "bytes": 312995
+  },
+  {
+   "path": "screens/kepala_balai/tte-antrean-360x740.png",
+   "sha256": "f5819881d5924e6c1f61160736219b8b49a332ae72697bf80cb04e22dd5c295a",
+   "bytes": 146496
+  },
+  {
+   "path": "screens/kepala_balai/tte-antrean-768x1024.png",
+   "sha256": "8dbaf4b890431902121900823e1deb40895999e5a55f70478f231f5321b33a5c",
+   "bytes": 277848
+  },
+  {
+   "path": "screens/keuangan/kegiatan-1-keuangan-1280x720.png",
+   "sha256": "6579e86c165289be82f0e2ad2a9396fd00f2e98ca42283d51c65d505defe2509",
+   "bytes": 267787
+  },
+  {
+   "path": "screens/keuangan/kegiatan-1-keuangan-1440x900.png",
+   "sha256": "44295530486c3806954b5d086c680fffa98d6f1df6b36d661295e5e5053ca82f",
+   "bytes": 273317
+  },
+  {
+   "path": "screens/keuangan/kegiatan-1-keuangan-360x740.png",
+   "sha256": "cbe337c58e61122f4b59f9313c15ab39ed92ea4b6721b8b6fe0efcbbeec8912b",
+   "bytes": 156588
+  },
+  {
+   "path": "screens/keuangan/kegiatan-1-keuangan-768x1024.png",
+   "sha256": "43c3ef663efe5ea9668f4f46285824900693e435358b9a12e4684890b14462ed",
+   "bytes": 272974
+  },
+  {
+   "path": "screens/keuangan/keuangan-1280x720.png",
+   "sha256": "e250f2b8017f5fbfb15bf388718780f157b4a86ce544421ef57ee7a25cf17bef",
+   "bytes": 368579
+  },
+  {
+   "path": "screens/keuangan/keuangan-1440x900.png",
+   "sha256": "629f44c300f7b2850484447588fbed381e74c9a2066340a15145f316d5723dae",
+   "bytes": 377447
+  },
+  {
+   "path": "screens/keuangan/keuangan-360x740.png",
+   "sha256": "c809e207b79f785867022f92fa6d308261292fb20b0a9ba753cc59619541dd0d",
+   "bytes": 239882
+  },
+  {
+   "path": "screens/keuangan/keuangan-768x1024.png",
+   "sha256": "ed06cc61f5d3ca75722777ecb365100c04a04e4acef700be4ad6da6b2e6e6c0a",
+   "bytes": 386934
+  },
+  {
+   "path": "screens/keuangan/settings-profile-1280x720.png",
+   "sha256": "e62e7eb5650cecef462f292294f89d8320c2cb9059244e4b4a4342597ade952c",
+   "bytes": 196014
+  },
+  {
+   "path": "screens/keuangan/settings-profile-1440x900.png",
+   "sha256": "650b0cf869ac7e804a35891d856e973336bba7e1e7b9a926d38369a3fec96cfb",
+   "bytes": 211642
+  },
+  {
+   "path": "screens/keuangan/settings-profile-360x740.png",
+   "sha256": "0547fe8d30d11c4b454c910622c333f0da82e82b75c2ec3d5845306135348599",
+   "bytes": 90498
+  },
+  {
+   "path": "screens/keuangan/settings-profile-768x1024.png",
+   "sha256": "346c726e23b6a8f6e516666fe70244e52e426a25422a701cfa26042a1f8aa594",
+   "bytes": 199362
+  },
+  {
+   "path": "screens/panitia_anggota/kegiatan-1-kelulusan-1280x720.png",
+   "sha256": "9deea70da96330ccf71b86ee01fafe0a820b5e1caf66e678735a49d8ec7774b5",
+   "bytes": 274900
+  },
+  {
+   "path": "screens/panitia_anggota/kegiatan-1-kelulusan-1440x900.png",
+   "sha256": "179f3b98e1e103f377a58868ec7f6188ba4403c19bc7a2ed3f3b76d59d971a66",
+   "bytes": 274368
+  },
+  {
+   "path": "screens/panitia_anggota/kegiatan-1-kelulusan-360x740.png",
+   "sha256": "3b46dd9056c71cf6fe583a34753135a9a07ad4ce637ea1dba25fceef01d1f76c",
+   "bytes": 148899
+  },
+  {
+   "path": "screens/panitia_anggota/kegiatan-1-kelulusan-768x1024.png",
+   "sha256": "24412e0b58e6f19b59e337fc9145104d37fbc70d927dac1540031bbde9fa769b",
+   "bytes": 277662
+  },
+  {
+   "path": "screens/panitia_anggota/kegiatan-1-keuangan-1280x720.png",
+   "sha256": "35ed0c9ccd08d6e875fd621cdf969c2f1a53f0e3635e6db60a5152002ce80c2d",
+   "bytes": 174305
+  },
+  {
+   "path": "screens/panitia_anggota/kegiatan-1-keuangan-1440x900.png",
+   "sha256": "508a7bb981d231578e8d26b2f7e71f3a34e4c674d3843a4efee3dbffafdb0bf3",
+   "bytes": 194325
+  },
+  {
+   "path": "screens/panitia_anggota/kegiatan-1-keuangan-360x740.png",
+   "sha256": "8333ad7e75ef69196efe0290dad4ebb54a769bf8c2bbf8aa4283811bf79c415b",
+   "bytes": 60744
+  },
+  {
+   "path": "screens/panitia_anggota/kegiatan-1-keuangan-768x1024.png",
+   "sha256": "91c9c163215cc4104ac01a2184240e55e571f621aa2a59c6a2c42ac029674b63",
+   "bytes": 179678
+  },
+  {
+   "path": "screens/panitia_anggota/kegiatan-1-pendaftar-1280x720.png",
+   "sha256": "2149f3733b86e74d4a7d215ec0b7faac4849197b12a5f9e4d6ae3c467a973972",
+   "bytes": 96929
+  },
+  {
+   "path": "screens/panitia_anggota/kegiatan-1-pendaftar-1440x900.png",
+   "sha256": "0d1e5c1337c8cf0ddd9788cadc3003716b0cd88b0114b36f4a7988863437b87c",
+   "bytes": 142982
+  },
+  {
+   "path": "screens/panitia_anggota/kegiatan-1-pendaftar-360x740.png",
+   "sha256": "174e041a4d0cda89fd36dee05e607dd6e9568c786509a77fd94b380f97bd5e26",
+   "bytes": 57317
+  },
+  {
+   "path": "screens/panitia_anggota/kegiatan-1-pendaftar-768x1024.png",
+   "sha256": "769f0b3e6f1a8ea4de7ee6c115875b50507213381be1ff5b14f653604a27f81c",
+   "bytes": 90087
+  },
+  {
+   "path": "screens/panitia_anggota/kegiatan-1-surat-1280x720.png",
+   "sha256": "475749e8843ebaf85c5c31d8f154c17cba7a23d93d7af6712409c3d07e8b53e4",
+   "bytes": 172525
+  },
+  {
+   "path": "screens/panitia_anggota/kegiatan-1-surat-1440x900.png",
+   "sha256": "14b1ff5c38d50721fdeedfcca2a776602ee165129032022b00843381305788c3",
+   "bytes": 192241
+  },
+  {
+   "path": "screens/panitia_anggota/kegiatan-1-surat-360x740.png",
+   "sha256": "d2af45b3a85d8b6fa1d14d8ac29505c475cd48cffe35ee9b30fa1804d2925c75",
+   "bytes": 60189
+  },
+  {
+   "path": "screens/panitia_anggota/kegiatan-1-surat-768x1024.png",
+   "sha256": "7a67466e8d2338017f0990d6bbdd2226a97b67df7d09356a745ab8a63023edea",
+   "bytes": 178082
+  },
+  {
+   "path": "screens/panitia_anggota/panitia-1280x720.png",
+   "sha256": "22c719bcb83895ef30b416ae1bfacb34bec54d553a2df845700220fba0f85472",
+   "bytes": 382929
+  },
+  {
+   "path": "screens/panitia_anggota/panitia-1440x900.png",
+   "sha256": "bc4506831b3e7fc2cd45f76ccf2aaa04eefb793b29e0af079716c76a28892ae8",
+   "bytes": 395205
+  },
+  {
+   "path": "screens/panitia_anggota/panitia-360x740.png",
+   "sha256": "2636fb9fe1738d243984e0266d0b5a5482e493d9f8c86522fb7d435161353724",
+   "bytes": 250936
+  },
+  {
+   "path": "screens/panitia_anggota/panitia-768x1024.png",
+   "sha256": "1dc93d72d1dc26c18188452ff13ce9707e5d2882479e2ddf21d5c756f8ef3454",
+   "bytes": 408211
+  },
+  {
+   "path": "screens/panitia_anggota/tte-antrean-1280x720.png",
+   "sha256": "35ed0c9ccd08d6e875fd621cdf969c2f1a53f0e3635e6db60a5152002ce80c2d",
+   "bytes": 174305
+  },
+  {
+   "path": "screens/panitia_anggota/tte-antrean-1440x900.png",
+   "sha256": "508a7bb981d231578e8d26b2f7e71f3a34e4c674d3843a4efee3dbffafdb0bf3",
+   "bytes": 194325
+  },
+  {
+   "path": "screens/panitia_anggota/tte-antrean-360x740.png",
+   "sha256": "8333ad7e75ef69196efe0290dad4ebb54a769bf8c2bbf8aa4283811bf79c415b",
+   "bytes": 60744
+  },
+  {
+   "path": "screens/panitia_anggota/tte-antrean-768x1024.png",
+   "sha256": "91c9c163215cc4104ac01a2184240e55e571f621aa2a59c6a2c42ac029674b63",
+   "bytes": 179678
+  },
+  {
+   "path": "screens/panitia_ketua/kegiatan-1-kelulusan-1280x720.png",
+   "sha256": "4b27903a6e7e397967b5e2dca0a97ea99bf0acb0deb560da1fd3a50e2f778de3",
+   "bytes": 303991
+  },
+  {
+   "path": "screens/panitia_ketua/kegiatan-1-kelulusan-1440x900.png",
+   "sha256": "de786911a4a23cbb5de4f55ebec02daaad938372aff85351f3e4dcdaadd0f0fd",
+   "bytes": 305158
+  },
+  {
+   "path": "screens/panitia_ketua/kegiatan-1-kelulusan-360x740.png",
+   "sha256": "11372653e343335a1821fcfe0aa40ae4081d13485945f1d2c39c2d7781deb938",
+   "bytes": 168209
+  },
+  {
+   "path": "screens/panitia_ketua/kegiatan-1-kelulusan-768x1024.png",
+   "sha256": "ff800f3c10edac5d88818acdab7f09a64136335070b16fd7c3b5e9d24b67d4e0",
+   "bytes": 309257
+  },
+  {
+   "path": "screens/panitia_ketua/kegiatan-1-keuangan-1280x720.png",
+   "sha256": "85766c80e8a5d94deeb9db67e904e73211562075fb8e8d47af325c6bbdcba403",
+   "bytes": 173897
+  },
+  {
+   "path": "screens/panitia_ketua/kegiatan-1-keuangan-1440x900.png",
+   "sha256": "31dc06d745e487199fb257537200d760642a6a60637c60c57fecc95756674b58",
+   "bytes": 193896
+  },
+  {
+   "path": "screens/panitia_ketua/kegiatan-1-keuangan-360x740.png",
+   "sha256": "8333ad7e75ef69196efe0290dad4ebb54a769bf8c2bbf8aa4283811bf79c415b",
+   "bytes": 60744
+  },
+  {
+   "path": "screens/panitia_ketua/kegiatan-1-keuangan-768x1024.png",
+   "sha256": "59fa97d10b7bbc197167e6e3073e6bcf409d61009b10b9685e3adf916ba3ea10",
+   "bytes": 179233
+  },
+  {
+   "path": "screens/panitia_ketua/kegiatan-1-pendaftar-1280x720.png",
+   "sha256": "2149f3733b86e74d4a7d215ec0b7faac4849197b12a5f9e4d6ae3c467a973972",
+   "bytes": 96929
+  },
+  {
+   "path": "screens/panitia_ketua/kegiatan-1-pendaftar-1440x900.png",
+   "sha256": "0d1e5c1337c8cf0ddd9788cadc3003716b0cd88b0114b36f4a7988863437b87c",
+   "bytes": 142982
+  },
+  {
+   "path": "screens/panitia_ketua/kegiatan-1-pendaftar-360x740.png",
+   "sha256": "174e041a4d0cda89fd36dee05e607dd6e9568c786509a77fd94b380f97bd5e26",
+   "bytes": 57317
+  },
+  {
+   "path": "screens/panitia_ketua/kegiatan-1-pendaftar-768x1024.png",
+   "sha256": "769f0b3e6f1a8ea4de7ee6c115875b50507213381be1ff5b14f653604a27f81c",
+   "bytes": 90087
+  },
+  {
+   "path": "screens/panitia_ketua/kegiatan-1-surat-1280x720.png",
+   "sha256": "d088ccebe9f4d41526e7a8f5a5a6c4210bd2b3d83b5fcfe8ca3e422cb604e8ce",
+   "bytes": 172171
+  },
+  {
+   "path": "screens/panitia_ketua/kegiatan-1-surat-1440x900.png",
+   "sha256": "996b6edbc78ed86f83145fa9c1bf12385106c9f81ad37789325da7c5dc4940ef",
+   "bytes": 191835
+  },
+  {
+   "path": "screens/panitia_ketua/kegiatan-1-surat-360x740.png",
+   "sha256": "d2af45b3a85d8b6fa1d14d8ac29505c475cd48cffe35ee9b30fa1804d2925c75",
+   "bytes": 60189
+  },
+  {
+   "path": "screens/panitia_ketua/kegiatan-1-surat-768x1024.png",
+   "sha256": "8a3f6f6db5c812ae9c82e1f4cda59837b846ce5e29610b1464032b1b117d5197",
+   "bytes": 177552
+  },
+  {
+   "path": "screens/panitia_ketua/panitia-1280x720.png",
+   "sha256": "98734c39102732e9ca56a1a9f82e668fcfbddd0be34581458873379245946867",
+   "bytes": 380569
+  },
+  {
+   "path": "screens/panitia_ketua/panitia-1440x900.png",
+   "sha256": "6a639395e885318f1178d7312fb44b8ee8385ec63ebe4e5249bc92300e607cc3",
+   "bytes": 392721
+  },
+  {
+   "path": "screens/panitia_ketua/panitia-360x740.png",
+   "sha256": "bee085100a6c39f94c816ca6464d785c585fef23f82d5b88f056ca2e2a0d3ccc",
+   "bytes": 249144
+  },
+  {
+   "path": "screens/panitia_ketua/panitia-768x1024.png",
+   "sha256": "c3c67a951a1067f1dd028dfeca96584d87e249bccdbe2403cd346b59bae790a1",
+   "bytes": 405917
+  },
+  {
+   "path": "screens/panitia_ketua/tte-antrean-1280x720.png",
+   "sha256": "85766c80e8a5d94deeb9db67e904e73211562075fb8e8d47af325c6bbdcba403",
+   "bytes": 173897
+  },
+  {
+   "path": "screens/panitia_ketua/tte-antrean-1440x900.png",
+   "sha256": "31dc06d745e487199fb257537200d760642a6a60637c60c57fecc95756674b58",
+   "bytes": 193896
+  },
+  {
+   "path": "screens/panitia_ketua/tte-antrean-360x740.png",
+   "sha256": "8333ad7e75ef69196efe0290dad4ebb54a769bf8c2bbf8aa4283811bf79c415b",
+   "bytes": 60744
+  },
+  {
+   "path": "screens/panitia_ketua/tte-antrean-768x1024.png",
+   "sha256": "59fa97d10b7bbc197167e6e3073e6bcf409d61009b10b9685e3adf916ba3ea10",
+   "bytes": 179233
+  },
+  {
+   "path": "screens/panitia_keuangan/kegiatan-1-kelulusan-1280x720.png",
+   "sha256": "6f21e2d9e4796984171c34c6e1399dd022aee583ead817861edb907590431aaa",
+   "bytes": 273800
+  },
+  {
+   "path": "screens/panitia_keuangan/kegiatan-1-kelulusan-1440x900.png",
+   "sha256": "480e5bbf9626030ba6728d4a1b978e87d7042624f84de21066b28a378bd944a2",
+   "bytes": 273364
+  },
+  {
+   "path": "screens/panitia_keuangan/kegiatan-1-kelulusan-360x740.png",
+   "sha256": "1915e08f73302795f2fb53b2bc4357514972f3236d0dfca9dfd5802bf3ea29d5",
+   "bytes": 148368
+  },
+  {
+   "path": "screens/panitia_keuangan/kegiatan-1-kelulusan-768x1024.png",
+   "sha256": "b0712654bc6321b823be2be0e813ddb0a3ede9b9d9e315c1f177e1d5654a7d21",
+   "bytes": 276668
+  },
+  {
+   "path": "screens/panitia_keuangan/kegiatan-1-keuangan-1280x720.png",
+   "sha256": "4018e004cbb2189300a2d6e9e498e6a028b95ff1dff8879e4b5fb645a005179c",
+   "bytes": 173981
+  },
+  {
+   "path": "screens/panitia_keuangan/kegiatan-1-keuangan-1440x900.png",
+   "sha256": "245fc9723f822888a2608efe277f2fd88a17e86e648f68ffe42a7b8f9822efb6",
+   "bytes": 194044
+  },
+  {
+   "path": "screens/panitia_keuangan/kegiatan-1-keuangan-360x740.png",
+   "sha256": "8333ad7e75ef69196efe0290dad4ebb54a769bf8c2bbf8aa4283811bf79c415b",
+   "bytes": 60744
+  },
+  {
+   "path": "screens/panitia_keuangan/kegiatan-1-keuangan-768x1024.png",
+   "sha256": "6dd65fd1ba4b889e9f7901dbf1c91d082cf79e23f924327f0950ab7cda2bdb0c",
+   "bytes": 179301
+  },
+  {
+   "path": "screens/panitia_keuangan/kegiatan-1-pendaftar-1280x720.png",
+   "sha256": "2149f3733b86e74d4a7d215ec0b7faac4849197b12a5f9e4d6ae3c467a973972",
+   "bytes": 96929
+  },
+  {
+   "path": "screens/panitia_keuangan/kegiatan-1-pendaftar-1440x900.png",
+   "sha256": "0d1e5c1337c8cf0ddd9788cadc3003716b0cd88b0114b36f4a7988863437b87c",
+   "bytes": 142982
+  },
+  {
+   "path": "screens/panitia_keuangan/kegiatan-1-pendaftar-360x740.png",
+   "sha256": "174e041a4d0cda89fd36dee05e607dd6e9568c786509a77fd94b380f97bd5e26",
+   "bytes": 57317
+  },
+  {
+   "path": "screens/panitia_keuangan/kegiatan-1-pendaftar-768x1024.png",
+   "sha256": "769f0b3e6f1a8ea4de7ee6c115875b50507213381be1ff5b14f653604a27f81c",
+   "bytes": 90087
+  },
+  {
+   "path": "screens/panitia_keuangan/kegiatan-1-surat-1280x720.png",
+   "sha256": "4018e004cbb2189300a2d6e9e498e6a028b95ff1dff8879e4b5fb645a005179c",
+   "bytes": 173981
+  },
+  {
+   "path": "screens/panitia_keuangan/kegiatan-1-surat-1440x900.png",
+   "sha256": "245fc9723f822888a2608efe277f2fd88a17e86e648f68ffe42a7b8f9822efb6",
+   "bytes": 194044
+  },
+  {
+   "path": "screens/panitia_keuangan/kegiatan-1-surat-360x740.png",
+   "sha256": "8333ad7e75ef69196efe0290dad4ebb54a769bf8c2bbf8aa4283811bf79c415b",
+   "bytes": 60744
+  },
+  {
+   "path": "screens/panitia_keuangan/kegiatan-1-surat-768x1024.png",
+   "sha256": "6dd65fd1ba4b889e9f7901dbf1c91d082cf79e23f924327f0950ab7cda2bdb0c",
+   "bytes": 179301
+  },
+  {
+   "path": "screens/panitia_keuangan/panitia-1280x720.png",
+   "sha256": "12b87ccf4235b24003457072bd2a80b78450659f541a888ea7633d1fe2cd622a",
+   "bytes": 382297
+  },
+  {
+   "path": "screens/panitia_keuangan/panitia-1440x900.png",
+   "sha256": "c9b7520589255daa4764727977a1160400180ba84d912427020709cff4f47636",
+   "bytes": 394585
+  },
+  {
+   "path": "screens/panitia_keuangan/panitia-360x740.png",
+   "sha256": "1dd2411910e414893ef3561550699bf8e3463d83af3e593b0c3a2bfef281a178",
+   "bytes": 250731
+  },
+  {
+   "path": "screens/panitia_keuangan/panitia-768x1024.png",
+   "sha256": "557a6909bc8dc479645b3193d07e77e02028904bd6af90dc4768214eb45ddde5",
+   "bytes": 407784
+  },
+  {
+   "path": "screens/panitia_keuangan/tte-antrean-1280x720.png",
+   "sha256": "4018e004cbb2189300a2d6e9e498e6a028b95ff1dff8879e4b5fb645a005179c",
+   "bytes": 173981
+  },
+  {
+   "path": "screens/panitia_keuangan/tte-antrean-1440x900.png",
+   "sha256": "245fc9723f822888a2608efe277f2fd88a17e86e648f68ffe42a7b8f9822efb6",
+   "bytes": 194044
+  },
+  {
+   "path": "screens/panitia_keuangan/tte-antrean-360x740.png",
+   "sha256": "8333ad7e75ef69196efe0290dad4ebb54a769bf8c2bbf8aa4283811bf79c415b",
+   "bytes": 60744
+  },
+  {
+   "path": "screens/panitia_keuangan/tte-antrean-768x1024.png",
+   "sha256": "6dd65fd1ba4b889e9f7901dbf1c91d082cf79e23f924327f0950ab7cda2bdb0c",
+   "bytes": 179301
+  },
+  {
+   "path": "screens/panitia_pj/kegiatan-1-kelulusan-1280x720.png",
+   "sha256": "5fc0a35c20d3c82c00a2992173ffa59d9c36f9b6ed5b593f54b81da4658126eb",
+   "bytes": 305462
+  },
+  {
+   "path": "screens/panitia_pj/kegiatan-1-kelulusan-1440x900.png",
+   "sha256": "47b2dbc7b3f00e5058bbb77bba4c0ffb6f6489fececb2351ae2d62e96ab02bbd",
+   "bytes": 312501
+  },
+  {
+   "path": "screens/panitia_pj/kegiatan-1-kelulusan-360x740.png",
+   "sha256": "a4c650a6ea6a2cd20619ef247ca5d9b8ac245c55bb3b206ac2e20949eb276211",
+   "bytes": 171181
+  },
+  {
+   "path": "screens/panitia_pj/kegiatan-1-kelulusan-768x1024.png",
+   "sha256": "fa0e847b128cb41738bd1eac855d03d9f3b2acbb47bf44dda3491175e93ae437",
+   "bytes": 313579
+  },
+  {
+   "path": "screens/panitia_pj/kegiatan-1-keuangan-1280x720.png",
+   "sha256": "ec413b31bdaa46378f2a9b2b9f5abd63cec022a96609ea5005b8b1195fd5c063",
+   "bytes": 172833
+  },
+  {
+   "path": "screens/panitia_pj/kegiatan-1-keuangan-1440x900.png",
+   "sha256": "292f03deba8dec6d14fbb8f4cb1069f0ab678aca09a552268e2126ee7598b134",
+   "bytes": 193053
+  },
+  {
+   "path": "screens/panitia_pj/kegiatan-1-keuangan-360x740.png",
+   "sha256": "8333ad7e75ef69196efe0290dad4ebb54a769bf8c2bbf8aa4283811bf79c415b",
+   "bytes": 60744
+  },
+  {
+   "path": "screens/panitia_pj/kegiatan-1-keuangan-768x1024.png",
+   "sha256": "ddb161c6b2f141148604b9a1376d263ce03cdba5926130efbae1b9cda0ed47d7",
+   "bytes": 178488
+  },
+  {
+   "path": "screens/panitia_pj/kegiatan-1-presensi-rekap-1280x720.png",
+   "sha256": "ab01d67a97765dda6233628e682477db27a5171ba601efac787b2a9325067031",
+   "bytes": 164871
+  },
+  {
+   "path": "screens/panitia_pj/kegiatan-1-presensi-rekap-1440x900.png",
+   "sha256": "518451af085e8864a8f51815f597c3afbb6b13d75c15505f01d7570a34f035fd",
+   "bytes": 184069
+  },
+  {
+   "path": "screens/panitia_pj/kegiatan-1-presensi-rekap-360x740.png",
+   "sha256": "f24a1e44095db921cc8092f02ce31a5f03adce8f747e3bb6568694867b77aa30",
+   "bytes": 60301
+  },
+  {
+   "path": "screens/panitia_pj/kegiatan-1-presensi-rekap-768x1024.png",
+   "sha256": "7e6e38a7230fdfd101d4c71b778252f03d20c69ccf04e319d0c4c49d7a5e7b69",
+   "bytes": 174901
+  },
+  {
+   "path": "screens/panitia_pj/kegiatan-1-surat-1280x720.png",
+   "sha256": "961f5e7aba134727c136614c0e1c29321ba8d47e743463f7ec49a32ca893d92f",
+   "bytes": 171148
+  },
+  {
+   "path": "screens/panitia_pj/kegiatan-1-surat-1440x900.png",
+   "sha256": "6d871e66fda9f11add7ccd59767ec8c20656099cd941a2872b66c4d4a8283edc",
+   "bytes": 190962
+  },
+  {
+   "path": "screens/panitia_pj/kegiatan-1-surat-360x740.png",
+   "sha256": "d2af45b3a85d8b6fa1d14d8ac29505c475cd48cffe35ee9b30fa1804d2925c75",
+   "bytes": 60189
+  },
+  {
+   "path": "screens/panitia_pj/kegiatan-1-surat-768x1024.png",
+   "sha256": "eed45d048538300265944a523e3f408632b11ffaa66ed6b104268d870c1b8374",
+   "bytes": 176801
+  },
+  {
+   "path": "screens/panitia_pj/kegiatan-3-kelulusan-1280x720.png",
+   "sha256": "344bd10f9b4bc93e9c23fc6bff6d8182e6798c391d1d03e5132ab2ec024b39ae",
+   "bytes": 376717
+  },
+  {
+   "path": "screens/panitia_pj/kegiatan-3-kelulusan-1440x900.png",
+   "sha256": "24a6744baa95720364c043b28bee5ce702f2c7b2c27f3f7c8dbe5f9d13e092b8",
+   "bytes": 405122
+  },
+  {
+   "path": "screens/panitia_pj/kegiatan-3-kelulusan-360x740.png",
+   "sha256": "b32b25b3cc9ec0a29d7c012fbeb2351d6cdb1a94e0b31c955300bcc853597faf",
+   "bytes": 204037
+  },
+  {
+   "path": "screens/panitia_pj/kegiatan-3-kelulusan-768x1024.png",
+   "sha256": "9022ef5faa65b0e58e4950e0bccf97fd902caccfffeea23bc1f11c36280b05dc",
+   "bytes": 378281
+  },
+  {
+   "path": "screens/panitia_pj/panitia-1280x720.png",
+   "sha256": "9d573e3ed93026da0dd33b6ae6195cb846a70c2c44a87d3e63f5731c1695dc7a",
+   "bytes": 378665
+  },
+  {
+   "path": "screens/panitia_pj/panitia-1440x900.png",
+   "sha256": "55200466495472d179c54ea3d32757d739c8ce5c2a7e9f00dcd5a2f460001995",
+   "bytes": 390908
+  },
+  {
+   "path": "screens/panitia_pj/panitia-360x740.png",
+   "sha256": "3fba541a1f93038c5d0da5aab2823344da215d50822134100547b5ba10622049",
+   "bytes": 247984
+  },
+  {
+   "path": "screens/panitia_pj/panitia-768x1024.png",
+   "sha256": "69c8be4ea1aa3580ebb1bae2b5b4ca12427ac8c2aeb24b53988b13f476f6d670",
+   "bytes": 404327
+  },
+  {
+   "path": "screens/panitia_pj/panitia-assessment-1-preview-1280x720.png",
+   "sha256": "e655333462bf143b0bf9265d308d84f2cf8cfa8dfcf1f817e7ee5bf177af17da",
+   "bytes": 505166
+  },
+  {
+   "path": "screens/panitia_pj/panitia-assessment-1-preview-1440x900.png",
+   "sha256": "7b53eb5a1fbf17823e7b2664de89c7760b0e1cffe2016ea9f79c0908054ce023",
+   "bytes": 524424
+  },
+  {
+   "path": "screens/panitia_pj/panitia-assessment-1-preview-360x740.png",
+   "sha256": "164dba6ec76baae39bc0115a11fc1991fb424908bd66cbfa9a0a20a903f3af05",
+   "bytes": 234883
+  },
+  {
+   "path": "screens/panitia_pj/panitia-assessment-1-preview-768x1024.png",
+   "sha256": "08a36a80df43acdbcc6d9d0ac581e34bc2cf9475be25034d57d746567797eea2",
+   "bytes": 385892
+  },
+  {
+   "path": "screens/panitia_pj/panitia-kegiatan-1-bank-soal-1280x720.png",
+   "sha256": "341da71e2904d1a3c3c476975f50819ec2d86f9cd03af4789ce25eebd1166e65",
+   "bytes": 151984
+  },
+  {
+   "path": "screens/panitia_pj/panitia-kegiatan-1-bank-soal-1440x900.png",
+   "sha256": "e37421291454447355db86e0bab37b1d490fbeb3e6d2b490157c541408a5292c",
+   "bytes": 168554
+  },
+  {
+   "path": "screens/panitia_pj/panitia-kegiatan-1-bank-soal-360x740.png",
+   "sha256": "48d40a119f9cc48766572cb4fc97875a4bcf0a7a404b4e1e876c03648d54afce",
+   "bytes": 51911
+  },
+  {
+   "path": "screens/panitia_pj/panitia-kegiatan-1-bank-soal-768x1024.png",
+   "sha256": "b7ace043bcbd2dec45b9ef072f765b15e297b9328019e596bba326fe88ee8fc8",
+   "bytes": 156298
+  },
+  {
+   "path": "screens/panitia_pj/panitia-kegiatan-1-pembelajaran-1280x720.png",
+   "sha256": "8ba8cee3b0a8d1b2bf01a5611f9643561689cc2d85161b903caecc7bead3bbcb",
+   "bytes": 201933
+  },
+  {
+   "path": "screens/panitia_pj/panitia-kegiatan-1-pembelajaran-1440x900.png",
+   "sha256": "abcd44b0d969eed81ac86c40608478de9af9be5f1eade66420578e561ce21821",
+   "bytes": 219034
+  },
+  {
+   "path": "screens/panitia_pj/panitia-kegiatan-1-pembelajaran-360x740.png",
+   "sha256": "82ed98349ae9e3caeb4becf09a19bec0870f239002e6e7f0f6ebe3f111ea30cb",
+   "bytes": 94853
+  },
+  {
+   "path": "screens/panitia_pj/panitia-kegiatan-1-pembelajaran-768x1024.png",
+   "sha256": "c2d39cf236c63f0082fed525de2f04bcb305d7e5acfb59cc90355dc113f42808",
+   "bytes": 198015
+  },
+  {
+   "path": "screens/panitia_pj/panitia-kegiatan-1-pendaftar-1280x720.png",
+   "sha256": "766bda543d3be3b4d07893a1b6982ed30ec11565a4b5d7acaee50d82dd47b613",
+   "bytes": 244173
+  },
+  {
+   "path": "screens/panitia_pj/panitia-kegiatan-1-pendaftar-1440x900.png",
+   "sha256": "f353b88177c1cc88a8eb6ffb7629fe241ad964759f8be42db9fd8a7f879abe96",
+   "bytes": 247290
+  },
+  {
+   "path": "screens/panitia_pj/panitia-kegiatan-1-pendaftar-360x740.png",
+   "sha256": "138650b7c42a1efd29caa7be1264970963c4af8b90c13cd3d0b5828ad9b92f4c",
+   "bytes": 126798
+  },
+  {
+   "path": "screens/panitia_pj/panitia-kegiatan-1-pendaftar-768x1024.png",
+   "sha256": "0e0738379e0735072044190e183e98d91e09f5b905bfb14a756c2773e11f3755",
+   "bytes": 235376
+  },
+  {
+   "path": "screens/panitia_pj/panitia-kegiatan-1-penilaian-1280x720.png",
+   "sha256": "8598f036d8a6d879ee011f9ad735972b2413a4a457d860e076ef4e57254d38ae",
+   "bytes": 155927
+  },
+  {
+   "path": "screens/panitia_pj/panitia-kegiatan-1-penilaian-1440x900.png",
+   "sha256": "972d2a780043b0772d8e2c2b33793666983fcd4ef0a6f90a8e9603a0422630bc",
+   "bytes": 173386
+  },
+  {
+   "path": "screens/panitia_pj/panitia-kegiatan-1-penilaian-360x740.png",
+   "sha256": "d4c55aa89fe70ae7e3d19954d5dcb9ce936ee32f9d7ec2dd8c0501e042891f4f",
+   "bytes": 56126
+  },
+  {
+   "path": "screens/panitia_pj/panitia-kegiatan-1-penilaian-768x1024.png",
+   "sha256": "18813b2f6bd9309a4661581becd85007a340d22aae7014494687295e725a82f2",
+   "bytes": 160058
+  },
+  {
+   "path": "screens/panitia_pj/panitia-kegiatan-1-rekap-nilai-1280x720.png",
+   "sha256": "cf3b4e41e5093322908680e9ef8096b4e5432d796f84290b6fbc6727486427c7",
+   "bytes": 175382
+  },
+  {
+   "path": "screens/panitia_pj/panitia-kegiatan-1-rekap-nilai-1440x900.png",
+   "sha256": "e21f38e8a0b2cedf32c20df5ad3d42fd8dde2987da9087a22cf8a78b8ee0476a",
+   "bytes": 192411
+  },
+  {
+   "path": "screens/panitia_pj/panitia-kegiatan-1-rekap-nilai-360x740.png",
+   "sha256": "9746a79f304333f63f8f0a19b534424dc6be2142e0d645b984eff0a2c95b0a50",
+   "bytes": 75037
+  },
+  {
+   "path": "screens/panitia_pj/panitia-kegiatan-1-rekap-nilai-768x1024.png",
+   "sha256": "e0a566ced825a86f5f0232737c430ac3126d02d24923cf45ac82936a93bb75bb",
+   "bytes": 182286
+  },
+  {
+   "path": "screens/panitia_pj/panitia-kegiatan-1-tugas-1280x720.png",
+   "sha256": "237a255ca5301f7a8d97c24d65e5471e6631951387593751b4fe1394b96343f6",
+   "bytes": 640043
+  },
+  {
+   "path": "screens/panitia_pj/panitia-kegiatan-1-tugas-1440x900.png",
+   "sha256": "72ce8940fe6b66f7fcee3469c5ad61c1a676d7e526a15dba21d969943b6dcae7",
+   "bytes": 661948
+  },
+  {
+   "path": "screens/panitia_pj/panitia-kegiatan-1-tugas-360x740.png",
+   "sha256": "a6b602eee5533bf320b3a345b0d4de9f849733821faf689a93de465bffbd1b6d",
+   "bytes": 311305
+  },
+  {
+   "path": "screens/panitia_pj/panitia-kegiatan-1-tugas-768x1024.png",
+   "sha256": "39dd8b519102e60c85607c41d1234d5c27e1f432c5aaee740b431e5de1181c35",
+   "bytes": 508849
+  },
+  {
+   "path": "screens/panitia_pj/panitia-survei-1-hasil-1280x720.png",
+   "sha256": "a61205e9b6fe0b4914c810ff1fe912861aa1ac0cc98011f02edc64c16809f524",
+   "bytes": 171049
+  },
+  {
+   "path": "screens/panitia_pj/panitia-survei-1-hasil-1440x900.png",
+   "sha256": "efefb2368d54b185e7979b85148489a79d6144a76c35b9341b6f8e476a119d64",
+   "bytes": 189101
+  },
+  {
+   "path": "screens/panitia_pj/panitia-survei-1-hasil-360x740.png",
+   "sha256": "1873cb7ba5bc4e319f392df04fb980afa8a9f5bb76364be9f1fe6482344516cc",
+   "bytes": 62483
+  },
+  {
+   "path": "screens/panitia_pj/panitia-survei-1-hasil-768x1024.png",
+   "sha256": "e9c29693c8ef343ab2ae9d9f2df0687ce68b25f0ed29c040b17fd8c8064db635",
+   "bytes": 171946
+  },
+  {
+   "path": "screens/panitia_pj/pendaftaran-1-hasil-kelulusan-1280x720.png",
+   "sha256": "ec413b31bdaa46378f2a9b2b9f5abd63cec022a96609ea5005b8b1195fd5c063",
+   "bytes": 172833
+  },
+  {
+   "path": "screens/panitia_pj/pendaftaran-1-hasil-kelulusan-1440x900.png",
+   "sha256": "292f03deba8dec6d14fbb8f4cb1069f0ab678aca09a552268e2126ee7598b134",
+   "bytes": 193053
+  },
+  {
+   "path": "screens/panitia_pj/pendaftaran-1-hasil-kelulusan-360x740.png",
+   "sha256": "8333ad7e75ef69196efe0290dad4ebb54a769bf8c2bbf8aa4283811bf79c415b",
+   "bytes": 60744
+  },
+  {
+   "path": "screens/panitia_pj/pendaftaran-1-hasil-kelulusan-768x1024.png",
+   "sha256": "ddb161c6b2f141148604b9a1376d263ce03cdba5926130efbae1b9cda0ed47d7",
+   "bytes": 178488
+  },
+  {
+   "path": "screens/panitia_pj/sesi-1-presensi-rekap-1280x720.png",
+   "sha256": "593f6d3c6749b269dd56b0c6075fbd5ff43b2a12cec2ee5e2e95ef131b0ad719",
+   "bytes": 467078
+  },
+  {
+   "path": "screens/panitia_pj/sesi-1-presensi-rekap-1440x900.png",
+   "sha256": "80d976e54aee5ec8ac7d98e0e21ee350bf9391a85bbd273f85aeffe1e051da47",
+   "bytes": 484948
+  },
+  {
+   "path": "screens/panitia_pj/sesi-1-presensi-rekap-360x740.png",
+   "sha256": "6cfcf1a2d70612082753b049f8e09983379481773680aa92931905410c7546ff",
+   "bytes": 220760
+  },
+  {
+   "path": "screens/panitia_pj/sesi-1-presensi-rekap-768x1024.png",
+   "sha256": "19e8af5944326b4dd9a013bf8148ec64b93b436d12256cc7f4919e359595b766",
+   "bytes": 355234
+  },
+  {
+   "path": "screens/panitia_pj/sesi-1-presensi-review-1280x720.png",
+   "sha256": "d114cbb5df59740f202f93a45acbaff274e5017fac9c12256b2dc9b4da96a72f",
+   "bytes": 467064
+  },
+  {
+   "path": "screens/panitia_pj/sesi-1-presensi-review-1440x900.png",
+   "sha256": "6fb1d473fe499296dbf8036c7d709319ea70bd3453b82202387a6d93e4cf518d",
+   "bytes": 485557
+  },
+  {
+   "path": "screens/panitia_pj/sesi-1-presensi-review-360x740.png",
+   "sha256": "a934c81d6608141b3e189e66939eaaf61f54e576a55a361f0ebe516e8c8bf778",
+   "bytes": 220713
+  },
+  {
+   "path": "screens/panitia_pj/sesi-1-presensi-review-768x1024.png",
+   "sha256": "c162a74fb66fdee348bc84be5455db74b95919e582a3383f4923037e7ec0f5d9",
+   "bytes": 355799
+  },
+  {
+   "path": "screens/panitia_pj/sesi-1-qr-1280x720.png",
+   "sha256": "53547d3023d6939b6687c525750d9c03163c1567e3688558715e63d532942162",
+   "bytes": 481250
+  },
+  {
+   "path": "screens/panitia_pj/sesi-1-qr-1440x900.png",
+   "sha256": "0cf57ab6b6e87c5b43f6426bc2e3a6623f2e3dd54ef346efa7da917199339135",
+   "bytes": 498357
+  },
+  {
+   "path": "screens/panitia_pj/sesi-1-qr-360x740.png",
+   "sha256": "afb5be750a340cc2b7e193afb312e0ce84c1e9c95e0729feafe3eac75ca4f1e5",
+   "bytes": 229200
+  },
+  {
+   "path": "screens/panitia_pj/sesi-1-qr-768x1024.png",
+   "sha256": "b2159234be24f9adabdb7b1da120addc47cfc1c7439885f33b5bc16b8309d74c",
+   "bytes": 376471
+  },
+  {
+   "path": "screens/panitia_pj/tte-antrean-1280x720.png",
+   "sha256": "ec413b31bdaa46378f2a9b2b9f5abd63cec022a96609ea5005b8b1195fd5c063",
+   "bytes": 172833
+  },
+  {
+   "path": "screens/panitia_pj/tte-antrean-1440x900.png",
+   "sha256": "292f03deba8dec6d14fbb8f4cb1069f0ab678aca09a552268e2126ee7598b134",
+   "bytes": 193053
+  },
+  {
+   "path": "screens/panitia_pj/tte-antrean-360x740.png",
+   "sha256": "8333ad7e75ef69196efe0290dad4ebb54a769bf8c2bbf8aa4283811bf79c415b",
+   "bytes": 60744
+  },
+  {
+   "path": "screens/panitia_pj/tte-antrean-768x1024.png",
+   "sha256": "ddb161c6b2f141148604b9a1376d263ce03cdba5926130efbae1b9cda0ed47d7",
+   "bytes": 178488
+  },
+  {
+   "path": "screens/peserta/dashboard-1280x720.png",
+   "sha256": "8d856c2dd7d5000719d6a067d5cde7f3b7d378ee3cb88e32f52d95ebe3c581d3",
+   "bytes": 243521
+  },
+  {
+   "path": "screens/peserta/dashboard-1440x900.png",
+   "sha256": "5c34b6afaae242a6518336c27fbd1e85a215e2097e8a3f042367c757851d82df",
+   "bytes": 272653
+  },
+  {
+   "path": "screens/peserta/dashboard-360x740.png",
+   "sha256": "2e838ce6f5d8c4b68fbdcfeeec085582f2b0ea310b4abfc8f0b8db808499a752",
+   "bytes": 145300
+  },
+  {
+   "path": "screens/peserta/dashboard-768x1024.png",
+   "sha256": "2febff5d0f0613a6443b64294daa31eff5ffa54ef29cadb338211aa68814aad1",
+   "bytes": 261564
+  },
+  {
+   "path": "screens/peserta/kegiatan-1-daftar-1280x720.png",
+   "sha256": "cd9f6ce33936967b24f144a860695b6d37f9ca4bc5410a0c6f22007c7f2e9370",
+   "bytes": 190988
+  },
+  {
+   "path": "screens/peserta/kegiatan-1-daftar-1440x900.png",
+   "sha256": "6bc95fc460711f35a9d1d7a6cbde503ec697592b492831786a23abbfff24734d",
+   "bytes": 196631
+  },
+  {
+   "path": "screens/peserta/kegiatan-1-daftar-360x740.png",
+   "sha256": "e03c8c22a4415a7691d6cfb01258f48bf001bd6ca82b0b0c9acdc6b2425d7533",
+   "bytes": 70486
+  },
+  {
+   "path": "screens/peserta/kegiatan-1-daftar-768x1024.png",
+   "sha256": "e5b5fe66f299da0b79ed262efb48dd72d9126d9faa671e68892aae8f8b25ccd7",
+   "bytes": 187402
+  },
+  {
+   "path": "screens/peserta/kegiatan-1-klaim-1280x720.png",
+   "sha256": "d6489a2853a54dc7a7195e1c0c74edcec5eb5a4229e70ef2ca8050479132968b",
+   "bytes": 172042
+  },
+  {
+   "path": "screens/peserta/kegiatan-1-klaim-1440x900.png",
+   "sha256": "97daae1ccd50619c0753c12118449e15dd25d726f6653ce9ee4f48aa057aefbb",
+   "bytes": 195467
+  },
+  {
+   "path": "screens/peserta/kegiatan-1-klaim-360x740.png",
+   "sha256": "8d93b4a1c85b170ecf6bad233d8a8166632c46596a0bd8326eae54bcfd3c2ef9",
+   "bytes": 62557
+  },
+  {
+   "path": "screens/peserta/kegiatan-1-klaim-768x1024.png",
+   "sha256": "75e9477c4ff09f3746ec606e6b43ad544b98cfba280560d3e038666e1ff8f9f2",
+   "bytes": 183247
+  },
+  {
+   "path": "screens/peserta/kegiatan-1-nilai-1280x720.png",
+   "sha256": "c5d5a117c7281c54ae4a055e028d47417bf6cac7c7a50cef9cab5f5ebaffb7fa",
+   "bytes": 165225
+  },
+  {
+   "path": "screens/peserta/kegiatan-1-nilai-1440x900.png",
+   "sha256": "d2ffa100b6894113e208a44015be1628d8b5ee2d58050d306fa29840ea510b78",
+   "bytes": 184781
+  },
+  {
+   "path": "screens/peserta/kegiatan-1-nilai-360x740.png",
+   "sha256": "45d557123efdf92cb000f63249d15fef9c70a685da3ce5050d97fe53731769cb",
+   "bytes": 55101
+  },
+  {
+   "path": "screens/peserta/kegiatan-1-nilai-768x1024.png",
+   "sha256": "8e504354a226693e761ef72916caa8c517db0411e1fdd81b7a4842cc653ed402",
+   "bytes": 173858
+  },
+  {
+   "path": "screens/peserta/kegiatan-saya-1280x720.png",
+   "sha256": "aa0dac02653ab25c09915581d551f1fb215cafcc4624ad160f3be61e3f060f05",
+   "bytes": 217135
+  },
+  {
+   "path": "screens/peserta/kegiatan-saya-1440x900.png",
+   "sha256": "86d085af8ef9d7007eded4d414f4264cf7857b6163df19649281c74e6002ae8b",
+   "bytes": 237919
+  },
+  {
+   "path": "screens/peserta/kegiatan-saya-360x740.png",
+   "sha256": "f10366691d4466b951f94dd1499f09421afa8d58251227516d2385a9b1876771",
+   "bytes": 108235
+  },
+  {
+   "path": "screens/peserta/kegiatan-saya-768x1024.png",
+   "sha256": "29d16f80c21469254e100ce9b1d4eed7e9141b4351a0a56e76d6c89d91f05738",
+   "bytes": 222256
+  },
+  {
+   "path": "screens/peserta/pendaftaran-1-hasil-kelulusan-1280x720.png",
+   "sha256": "ddefd1ab748a4bbb4564615b5d251ba8de8d1c9112536edfedb57d1107192634",
+   "bytes": 233438
+  },
+  {
+   "path": "screens/peserta/pendaftaran-1-hasil-kelulusan-1440x900.png",
+   "sha256": "19fc72bbf06c6f3e3aff152a2ee5f3f84c3e910a6ec520f249a88a069fff6c3e",
+   "bytes": 255883
+  },
+  {
+   "path": "screens/peserta/pendaftaran-1-hasil-kelulusan-360x740.png",
+   "sha256": "1b0d225e958a4b01ada22f334b2f96ad80a5bd7779a3f6dbce307b2cc02b33fa",
+   "bytes": 125180
+  },
+  {
+   "path": "screens/peserta/pendaftaran-1-hasil-kelulusan-768x1024.png",
+   "sha256": "19bd14bd598cd26ea7dedddda5ba7f1a01083518be355726d7247930b52e7877",
+   "bytes": 244848
+  },
+  {
+   "path": "screens/peserta/pendaftaran-1-rtl-1280x720.png",
+   "sha256": "77e58148eeb852686f1e04e02c94b569edd06417796317fd302b418192ee60ae",
+   "bytes": 164720
+  },
+  {
+   "path": "screens/peserta/pendaftaran-1-rtl-1440x900.png",
+   "sha256": "35520c3e97666ddc6d65f7806838531295e4d859ea2923e53af204ce8a07a3eb",
+   "bytes": 184597
+  },
+  {
+   "path": "screens/peserta/pendaftaran-1-rtl-360x740.png",
+   "sha256": "6cbf66784b84f906cd48ebfc06de2186dcb6c5b3ff530a97e0851a2ef1f85e6d",
+   "bytes": 54101
+  },
+  {
+   "path": "screens/peserta/pendaftaran-1-rtl-768x1024.png",
+   "sha256": "2fc46bb87333bc997156ff2c2d311af93bcf7a096d56dae8c067b86454a787c1",
+   "bytes": 173003
+  },
+  {
+   "path": "screens/peserta/presensi-riwayat-1280x720.png",
+   "sha256": "c7b677697282924c75a806d0dd168e746005bb18057f694191c7fe8294b99948",
+   "bytes": 168219
+  },
+  {
+   "path": "screens/peserta/presensi-riwayat-1440x900.png",
+   "sha256": "bc9dc2f3c33d88c53cd39f50bebcef66659c3bedd1d72e70198a4b48f1f037a6",
+   "bytes": 187249
+  },
+  {
+   "path": "screens/peserta/presensi-riwayat-360x740.png",
+   "sha256": "704dc1bdd9798e614e675b52be114cfdf80221400555c66adde6e4523768065a",
+   "bytes": 56698
+  },
+  {
+   "path": "screens/peserta/presensi-riwayat-768x1024.png",
+   "sha256": "57cdf1c3a62e808b24c9b436d2ce5cceb29b1f0e72c736ee7482646887099058",
+   "bytes": 176091
+  },
+  {
+   "path": "screens/peserta/presensi-scan-1280x720.png",
+   "sha256": "0bdfaff178b5d85222a7e9d20c52b792fa99fe0a92a10b73e9eefb4b11879567",
+   "bytes": 173437
+  },
+  {
+   "path": "screens/peserta/presensi-scan-1440x900.png",
+   "sha256": "e557e65fc11f06293199fcbcd14f637317c6788948845ed952ded5ea9d275015",
+   "bytes": 192809
+  },
+  {
+   "path": "screens/peserta/presensi-scan-360x740.png",
+   "sha256": "cb8b784e6aee80a52346228b383bead69a72ab7045153bec4332fa39f218476c",
+   "bytes": 57943
+  },
+  {
+   "path": "screens/peserta/presensi-scan-768x1024.png",
+   "sha256": "9aed07d5498963ff2244397c989b300191b99cdece814c618418c51547ea3580",
+   "bytes": 179886
+  },
+  {
+   "path": "screens/peserta/sesi-1-tugas-1280x720.png",
+   "sha256": "7e030859200ca8eb3781786dd23ec62a56a7123f16bef5bc1290b70a90ccd270",
+   "bytes": 177486
+  },
+  {
+   "path": "screens/peserta/sesi-1-tugas-1440x900.png",
+   "sha256": "90808438d5d27fca71311446c8f3e7aeea36310403ec7adb3ea5f6188dbda746",
+   "bytes": 196859
+  },
+  {
+   "path": "screens/peserta/sesi-1-tugas-360x740.png",
+   "sha256": "49991460a6216847e2eff5d6074335e9cda5f587fab7c789c50fc8cccd45753f",
+   "bytes": 66255
+  },
+  {
+   "path": "screens/peserta/sesi-1-tugas-768x1024.png",
+   "sha256": "764eedb2474c2798e4653799c9f98e0c96a166ed46f6cb2e8223ade5195768c0",
+   "bytes": 185948
+  },
+  {
+   "path": "screens/peserta/settings-profile-1280x720.png",
+   "sha256": "a5f8fbdc6144d3c39d96edb067c951f77aaad83054c43f3d740045da56eae6ef",
+   "bytes": 204846
+  },
+  {
+   "path": "screens/peserta/settings-profile-1440x900.png",
+   "sha256": "e2d89e34d406be45cfd8808dabe736cc5803023a19fc09bd1c40e595f9a8dc2a",
+   "bytes": 220539
+  },
+  {
+   "path": "screens/peserta/settings-profile-360x740.png",
+   "sha256": "41b906765ba2559e25b4441298d52d82a0aff291a24d60596f91eeddd19e2345",
+   "bytes": 90109
+  },
+  {
+   "path": "screens/peserta/settings-profile-768x1024.png",
+   "sha256": "641a9da757f63816cb48c2d7fe8a3ec1ea5ed7cd84218adbf6c569428f8a265a",
+   "bytes": 206968
+  },
+  {
+   "path": "screens/peserta/settings-security-1280x720.png",
+   "sha256": "be44c309f5885fd018b3e4ad85fc2a3327fe408be498086d496572489b086950",
+   "bytes": 148816
+  },
+  {
+   "path": "screens/peserta/settings-security-1440x900.png",
+   "sha256": "7d59ac540680e57b33e1201f95e189f98cf1893da1fa35750352e82330ec3246",
+   "bytes": 195787
+  },
+  {
+   "path": "screens/peserta/settings-security-360x740.png",
+   "sha256": "552ff63e70bcb42ed418f6a0870d8003c5d7785c1b3680b300ad0ec1efe4bd34",
+   "bytes": 61782
+  },
+  {
+   "path": "screens/peserta/settings-security-768x1024.png",
+   "sha256": "fa1a3fa57be6d47d5d706d8917df46b46283caa4d0b5475ee0d5868e3c954ed9",
+   "bytes": 139779
+  },
+  {
+   "path": "screens/peserta/survei-1-1280x720.png",
+   "sha256": "09b58c0b1b3044a2a298b732554555458f21a79c95ada9291d1bc2b1abd4775b",
+   "bytes": 486870
+  },
+  {
+   "path": "screens/peserta/survei-1-1440x900.png",
+   "sha256": "9160808b220b360a2d95b4b390a78a23710d670ab07ca43a4918104db729d670",
+   "bytes": 505453
+  },
+  {
+   "path": "screens/peserta/survei-1-360x740.png",
+   "sha256": "12dcbd849f24fc4501c62afee3c59a2e0c7c9c3e5a0bd8fc96bbb81e44079054",
+   "bytes": 235803
+  },
+  {
+   "path": "screens/peserta/survei-1-768x1024.png",
+   "sha256": "61056fab0148af5fe15d694e4a51214723dc487b6941378dc64c292a2b474c24",
+   "bytes": 374724
+  },
+  {
+   "path": "screens/peserta/tes-1-1280x720.png",
+   "sha256": "644b2af616bd9b9c54ef7e57a000e28dfc7dcc730de8ddb9635a19289df9c554",
+   "bytes": 487058
+  },
+  {
+   "path": "screens/peserta/tes-1-1440x900.png",
+   "sha256": "ebedcc466c33d497bf44bb114c7d6a27dfb3d0c4f08334ff3be0e68902f41115",
+   "bytes": 505670
+  },
+  {
+   "path": "screens/peserta/tes-1-360x740.png",
+   "sha256": "2f012e4e26104649c1f16f3ab70fdb4fd11b7d503748479bad188e51241afa3e",
+   "bytes": 235047
+  },
+  {
+   "path": "screens/peserta/tes-1-768x1024.png",
+   "sha256": "186b147564b2a2a307f54c3711f6812154850df083d773f8f1fbc9ac89396506",
+   "bytes": 375888
+  },
+  {
+   "path": "screens/peserta_kosong/dashboard-1280x720.png",
+   "sha256": "73cfe79a6ee8d76433447a0b8bdc1c66d66d7ad814913b70af6d0b815674b495",
+   "bytes": 252926
+  },
+  {
+   "path": "screens/peserta_kosong/dashboard-1440x900.png",
+   "sha256": "b57954d86117095c419ab10cd85b8609226f6076b58eaf17414cdb65d949d07c",
+   "bytes": 283152
+  },
+  {
+   "path": "screens/peserta_kosong/dashboard-360x740.png",
+   "sha256": "4f5117215635bc6f6afe8e89d06ca8ec414171a9e5b37ab1c77f220b882e388b",
+   "bytes": 151947
+  },
+  {
+   "path": "screens/peserta_kosong/dashboard-768x1024.png",
+   "sha256": "f7faa0cc22c4595e4325d6b81f0f850c9d41b69957b91c5fb4a5c40af3ff8bbd",
+   "bytes": 275805
+  },
+  {
+   "path": "screens/peserta_kosong/kegiatan-saya-1280x720.png",
+   "sha256": "adab0730c634da0d92a84ef7b45b54c6170fbb6c89975bb2ddb9f0e603f3cb93",
+   "bytes": 179519
+  },
+  {
+   "path": "screens/peserta_kosong/kegiatan-saya-1440x900.png",
+   "sha256": "cdf304469b9f014ab910b9c959d6376ee160357d137e89d115793d75be3b1f7e",
+   "bytes": 197995
+  },
+  {
+   "path": "screens/peserta_kosong/kegiatan-saya-360x740.png",
+   "sha256": "aae6a41e97d94ae000ff89f9f2c4e694e673207c8b796b3ade599921a4773517",
+   "bytes": 66846
+  },
+  {
+   "path": "screens/peserta_kosong/kegiatan-saya-768x1024.png",
+   "sha256": "62f69b54de9544bf9357a3160a68e800295d81befcd6d9ccc09d0565cd1b16f1",
+   "bytes": 185028
+  },
+  {
+   "path": "screens/pimpinan/approval-activities-1280x720.png",
+   "sha256": "9af2309caae1326cafbbe6fd5b3c6e64970ba07985cdd1e69b17c9837f83caff",
+   "bytes": 164637
+  },
+  {
+   "path": "screens/pimpinan/approval-activities-1440x900.png",
+   "sha256": "5e67525a8a194530a659b1e9285a9731cf0e2d69bc0109722bde9891b5ea4f1f",
+   "bytes": 183191
+  },
+  {
+   "path": "screens/pimpinan/approval-activities-2-1280x720.png",
+   "sha256": "d5ea314c37e7c4c9be4e6a5259811437208bb410f17da058c01a2c8a6a85b794",
+   "bytes": 179274
+  },
+  {
+   "path": "screens/pimpinan/approval-activities-2-1440x900.png",
+   "sha256": "36a5002a058e894905d02b01e80343950063b8a01cec6eb7720c763f4d0efaf1",
+   "bytes": 198334
+  },
+  {
+   "path": "screens/pimpinan/approval-activities-2-360x740.png",
+   "sha256": "71a2eae226bb18070ede8d886ebd50552dee64b33712ebc45a56bd6efaa6347a",
+   "bytes": 73427
+  },
+  {
+   "path": "screens/pimpinan/approval-activities-2-768x1024.png",
+   "sha256": "479ed114c8fb0967932b12c3125cf2230c0bb2caa52a52811028e28c03f81b7f",
+   "bytes": 187157
+  },
+  {
+   "path": "screens/pimpinan/approval-activities-360x740.png",
+   "sha256": "a971666ab36a5459a34c1a064d741ed95d43ced1bf5e5ad42335e513ebc2625d",
+   "bytes": 57791
+  },
+  {
+   "path": "screens/pimpinan/approval-activities-768x1024.png",
+   "sha256": "e6e7cbd3a7066bb78fe87db51fde6e3554579eb7a5f23e1784faa4da48c86d5e",
+   "bytes": 171100
+  },
+  {
+   "path": "screens/pimpinan/kegiatan-1-keuangan-1280x720.png",
+   "sha256": "3e0f89adc088cc9494f5bc70c9d5aa1ed46031b17d7d565c33fe53f7bb662368",
+   "bytes": 172991
+  },
+  {
+   "path": "screens/pimpinan/kegiatan-1-keuangan-1440x900.png",
+   "sha256": "a83b99e881df3c7df11b8a7a56e90ad4d9d0e603901a53f9ab03a84fc19b0efe",
+   "bytes": 192911
+  },
+  {
+   "path": "screens/pimpinan/kegiatan-1-keuangan-360x740.png",
+   "sha256": "8c2462ddc150b3d8eabdbbf460c0cf37b389c7c048b70ce44deba976c2ddff50",
+   "bytes": 60692
+  },
+  {
+   "path": "screens/pimpinan/kegiatan-1-keuangan-768x1024.png",
+   "sha256": "3b8df2b1a5dc750f22032a3439a43beca13d05936f573acb380874f4331abfed",
+   "bytes": 178266
+  },
+  {
+   "path": "screens/pimpinan/kegiatan-1-surat-1280x720.png",
+   "sha256": "3e0f89adc088cc9494f5bc70c9d5aa1ed46031b17d7d565c33fe53f7bb662368",
+   "bytes": 172991
+  },
+  {
+   "path": "screens/pimpinan/kegiatan-1-surat-1440x900.png",
+   "sha256": "a83b99e881df3c7df11b8a7a56e90ad4d9d0e603901a53f9ab03a84fc19b0efe",
+   "bytes": 192911
+  },
+  {
+   "path": "screens/pimpinan/kegiatan-1-surat-360x740.png",
+   "sha256": "a02e3145406256a67fcc540e83a468eb78557f147d8da8c1fa374423dde10c65",
+   "bytes": 60293
+  },
+  {
+   "path": "screens/pimpinan/kegiatan-1-surat-768x1024.png",
+   "sha256": "3b8df2b1a5dc750f22032a3439a43beca13d05936f573acb380874f4331abfed",
+   "bytes": 178266
+  },
+  {
+   "path": "screens/pimpinan/kegiatan-3-kelulusan-1280x720.png",
+   "sha256": "3e0f89adc088cc9494f5bc70c9d5aa1ed46031b17d7d565c33fe53f7bb662368",
+   "bytes": 172991
+  },
+  {
+   "path": "screens/pimpinan/kegiatan-3-kelulusan-1440x900.png",
+   "sha256": "a83b99e881df3c7df11b8a7a56e90ad4d9d0e603901a53f9ab03a84fc19b0efe",
+   "bytes": 192911
+  },
+  {
+   "path": "screens/pimpinan/kegiatan-3-kelulusan-360x740.png",
+   "sha256": "8c2462ddc150b3d8eabdbbf460c0cf37b389c7c048b70ce44deba976c2ddff50",
+   "bytes": 60692
+  },
+  {
+   "path": "screens/pimpinan/kegiatan-3-kelulusan-768x1024.png",
+   "sha256": "3b8df2b1a5dc750f22032a3439a43beca13d05936f573acb380874f4331abfed",
+   "bytes": 178266
+  },
+  {
+   "path": "screens/pimpinan/pimpinan-1280x720.png",
+   "sha256": "d4a3bea8a42af6a605a4acc94c0d4cccaeea52c22240b1402de25078b2e60d66",
+   "bytes": 444498
+  },
+  {
+   "path": "screens/pimpinan/pimpinan-1440x900.png",
+   "sha256": "13f381a6c6f287ddaefb3d66cd9c6349f2aa6cb2170bced7c606f1090ba2d1fd",
+   "bytes": 464099
+  },
+  {
+   "path": "screens/pimpinan/pimpinan-360x740.png",
+   "sha256": "7450a7957a9b6a4623df22aa67dc4fb06bd1d92f3c7714b91e61e08f6fb51c1f",
+   "bytes": 290062
+  },
+  {
+   "path": "screens/pimpinan/pimpinan-768x1024.png",
+   "sha256": "57d4004099c5f751c9e54b1a15d8420ea2834769040f41009aa792e7adb39341",
+   "bytes": 470915
+  },
+  {
+   "path": "screens/pimpinan/tte-antrean-1280x720.png",
+   "sha256": "e0a5d348308c763120d7cf9e644301e88f70a8e71c0d87a4b1caced2aae4c2c0",
+   "bytes": 310306
+  },
+  {
+   "path": "screens/pimpinan/tte-antrean-1440x900.png",
+   "sha256": "4352695d9d21fe97ac4165f00ba5c49e0abbe9a9851a0aac14771c67030c7bcd",
+   "bytes": 313884
+  },
+  {
+   "path": "screens/pimpinan/tte-antrean-360x740.png",
+   "sha256": "f5819881d5924e6c1f61160736219b8b49a332ae72697bf80cb04e22dd5c295a",
+   "bytes": 146496
+  },
+  {
+   "path": "screens/pimpinan/tte-antrean-768x1024.png",
+   "sha256": "f03710b0c78798264a1efd0734d530c6cc2eff79c8293fa773c1d43ee44b7a67",
+   "bytes": 278484
+  },
+  {
+   "path": "screens/plh/approval-activities-1280x720.png",
+   "sha256": "f845f50c306b5bd7ac8e079b5cfd5c449ba05f2b99c923b1bb9daed6be7f56a0",
+   "bytes": 160970
+  },
+  {
+   "path": "screens/plh/approval-activities-1440x900.png",
+   "sha256": "e85a1caacd6b75b2b3f86df1c0fbfa74dad9e8253af485c475e98ab83107865f",
+   "bytes": 179563
+  },
+  {
+   "path": "screens/plh/approval-activities-360x740.png",
+   "sha256": "a6cd85dfabc4257544388123643986ed74dccfac2d0e7a577456d986ebc48cf1",
+   "bytes": 57821
+  },
+  {
+   "path": "screens/plh/approval-activities-768x1024.png",
+   "sha256": "15b24f90ccc785ab2a8d8705fc0c9e1e71bfe0cd77ae412ffb286232d7a1c5bb",
+   "bytes": 167330
+  },
+  {
+   "path": "screens/plh/pimpinan-1280x720.png",
+   "sha256": "49db75693f1ef2a619e7e5461a461dcd03f01f0fe08421e17e98be8dc165d656",
+   "bytes": 443976
+  },
+  {
+   "path": "screens/plh/pimpinan-1440x900.png",
+   "sha256": "7062a58e28e217452645e6b36a6b3b89b51c16a3d069ac4dd1230068ac547e50",
+   "bytes": 461832
+  },
+  {
+   "path": "screens/plh/pimpinan-360x740.png",
+   "sha256": "ea28abf2a0b2f804080a095f2bea95f9aabae6b7da64a5d875779d4fa9ae3d80",
+   "bytes": 291233
+  },
+  {
+   "path": "screens/plh/pimpinan-768x1024.png",
+   "sha256": "e8acc10deeaff65e14ac99a00876d0318e56c578c2fb9772c91275975c244dba",
+   "bytes": 470039
+  },
+  {
+   "path": "screens/plh/tte-antrean-1280x720.png",
+   "sha256": "b8a532b0add2abefeeda0961c3e843bbba8d2e62ca3300e7e23f98f90fcd4720",
+   "bytes": 307036
+  },
+  {
+   "path": "screens/plh/tte-antrean-1440x900.png",
+   "sha256": "4c6724c220334fc49ec43e0b7b80f7217f40211ab92e4fe24aec1c50fb3ad174",
+   "bytes": 310571
+  },
+  {
+   "path": "screens/plh/tte-antrean-360x740.png",
+   "sha256": "885586741a47fdc9a646eee4841caa2a5de3076917a0856649b6722167e15fb7",
+   "bytes": 146448
+  },
+  {
+   "path": "screens/plh/tte-antrean-768x1024.png",
+   "sha256": "cb3ac030ad66c7af82c7f7d271e834b4be80de2428c83a61e981551bafc87092",
+   "bytes": 275164
+  },
+  {
+   "path": "screens/ppk/keuangan-1280x720.png",
+   "sha256": "ba8ec62fd710cf629bfd7fee0a38a4f619b4e9b44eaf0454f1ca39eb42036bc2",
+   "bytes": 367154
+  },
+  {
+   "path": "screens/ppk/keuangan-1440x900.png",
+   "sha256": "79768955a81fe5464092bba3ee496b60a909e6a6c6ec5951cc0e1928ee440a5d",
+   "bytes": 375903
+  },
+  {
+   "path": "screens/ppk/keuangan-360x740.png",
+   "sha256": "2b65ed340ed2950919740f9aa399a239e32fa363e310d83a18bbae8f03397804",
+   "bytes": 239830
+  },
+  {
+   "path": "screens/ppk/keuangan-768x1024.png",
+   "sha256": "a758bf59f12579546e663157bcba644b7d32aee4eef418052788d9f8db19aee3",
+   "bytes": 385505
+  },
+  {
+   "path": "screens/ppspm/keuangan-1280x720.png",
+   "sha256": "b12945b676b5e13427405aa7aedc5d97e61fe9e9596c64540bb26e4fc9f83b4c",
+   "bytes": 368310
+  },
+  {
+   "path": "screens/ppspm/keuangan-1440x900.png",
+   "sha256": "d56da07ba78f3bb171e31dddd5afb5fd3f9e49b6257289bfc3e503cfc1c42654",
+   "bytes": 376950
+  },
+  {
+   "path": "screens/ppspm/keuangan-360x740.png",
+   "sha256": "2b65ed340ed2950919740f9aa399a239e32fa363e310d83a18bbae8f03397804",
+   "bytes": 239830
+  },
+  {
+   "path": "screens/ppspm/keuangan-768x1024.png",
+   "sha256": "6b5e193e3083c5bbcf3d7d14cd1ec3f29847e1709cdf292855f5cb7254feb656",
+   "bytes": 386444
+  },
+  {
+   "path": "screens/publik/cek-nuptk-nik-1280x720.png",
+   "sha256": "a3f2fca2d4502adf6163adb636d48af13eb0ce3d321b1554a296cca9b045d33c",
+   "bytes": 159413
+  },
+  {
+   "path": "screens/publik/cek-nuptk-nik-1440x900.png",
+   "sha256": "eb0ad488cbdc1468c41621759d32c7149ee0dbc2179d74b6bf14c2bada2ea8d4",
+   "bytes": 204176
+  },
+  {
+   "path": "screens/publik/cek-nuptk-nik-360x740.png",
+   "sha256": "b7a38082d904be3609bd7a5818877755bb6a17ee4114b43145cf97f002b0f57a",
+   "bytes": 82952
+  },
+  {
+   "path": "screens/publik/cek-nuptk-nik-768x1024.png",
+   "sha256": "ebc5a5726fcae0a0034b0a6902ba68a4f944f75c8a1f0e37e77997abc520e925",
+   "bytes": 143259
+  },
+  {
+   "path": "screens/publik/cek-sertifikat-1280x720.png",
+   "sha256": "342027ad61113a076c5fc41b97b45630460cc6b7986ad661d1048919b4de7eaf",
+   "bytes": 148217
+  },
+  {
+   "path": "screens/publik/cek-sertifikat-1440x900.png",
+   "sha256": "48afcac8703317ff643f45da30162b8054e3a8ceeb0398c1aec5b9b510be1bdc",
+   "bytes": 194527
+  },
+  {
+   "path": "screens/publik/cek-sertifikat-360x740.png",
+   "sha256": "e91efa1e105fbbd8495778b8779f21d20e6c12431b4fe6fcae73488280baeebe",
+   "bytes": 75973
+  },
+  {
+   "path": "screens/publik/cek-sertifikat-768x1024.png",
+   "sha256": "f00f0d83f6484a427dfbc9fc8a87232be281d2beb0e04df34980246324cec410",
+   "bytes": 135200
+  },
+  {
+   "path": "screens/publik/home-1280x720.png",
+   "sha256": "f62fe4340f6a50642191654b4775733142e4dea425fc16d83cb37e0a279d3d07",
+   "bytes": 671418
+  },
+  {
+   "path": "screens/publik/home-1440x900.png",
+   "sha256": "12005ea40da7c9d4896cbfe2a1de4c7f28ec81bb10e201fab268fbd2cf08b722",
+   "bytes": 712958
+  },
+  {
+   "path": "screens/publik/home-360x740.png",
+   "sha256": "32c08958943b940c0c57a20d0a753129e5b0e0a46f7352452b5d8df1984d4560",
+   "bytes": 419539
+  },
+  {
+   "path": "screens/publik/home-768x1024.png",
+   "sha256": "212f9d71131b635a5a759d49cd80754ee4f0351899439823f1b0d98828ad4896",
+   "bytes": 536458
+  },
+  {
+   "path": "screens/publik/login-1280x720.png",
+   "sha256": "8bf388120afcc62a8ef6b09f283bc7f493b1036bcc54a05ac47a2dbdfac5b6ef",
+   "bytes": 217470
+  },
+  {
+   "path": "screens/publik/login-1440x900.png",
+   "sha256": "422cc008c1a4be02b40fe07d49f798f025f00f332c6e7658007ce3db2466c154",
+   "bytes": 244624
+  },
+  {
+   "path": "screens/publik/login-360x740.png",
+   "sha256": "393605fee6ceef6494623f4524dd074d91f463b28f20c96b0e44e68b673fc060",
+   "bytes": 76488
+  },
+  {
+   "path": "screens/publik/login-768x1024.png",
+   "sha256": "06aca0857caa77d417d54006ef36d76fa639d044b9cdc70f30c99fe50c0e3aa9",
+   "bytes": 173079
+  },
+  {
+   "path": "screens/publik/pengumuman-1280x720.png",
+   "sha256": "58c0442ed634ae80445d5df789ddff9fc6f6b04098c2e80b4f51161f162f41f5",
+   "bytes": 327171
+  },
+  {
+   "path": "screens/publik/pengumuman-1440x900.png",
+   "sha256": "8d633fd99257b56ff25b2e2e78202b67865388d232690464892343b6f2637228",
+   "bytes": 352060
+  },
+  {
+   "path": "screens/publik/pengumuman-360x740.png",
+   "sha256": "f1c6aeb0c1d73dd7f3d711a7289294f8826aea8d131bbfe3d1967ecefe77f601",
+   "bytes": 231739
+  },
+  {
+   "path": "screens/publik/pengumuman-768x1024.png",
+   "sha256": "c27f1958f80dc28770a6675af58c9977303877d8e6e500cde59ce1d25d871407",
+   "bytes": 272645
+  },
+  {
+   "path": "screens/publik/pengumuman-pendaftaran-pembukaan-pelatihan-sd-1280x720.png",
+   "sha256": "20cf95d19851380e2e4f4de8561127999fd8af44c89283e7d101cf3c9d70d2d2",
+   "bytes": 178086
+  },
+  {
+   "path": "screens/publik/pengumuman-pendaftaran-pembukaan-pelatihan-sd-1440x900.png",
+   "sha256": "2c17acbcb28c80dde99bd2de2db79337c06c3d4dae161c234588d630046d2e1f",
+   "bytes": 197970
+  },
+  {
+   "path": "screens/publik/pengumuman-pendaftaran-pembukaan-pelatihan-sd-360x740.png",
+   "sha256": "68a5af1b6a6e3f1ca9599d4e45b7188813e2acade310ebf26838f92ea36acf60",
+   "bytes": 60215
+  },
+  {
+   "path": "screens/publik/pengumuman-pendaftaran-pembukaan-pelatihan-sd-768x1024.png",
+   "sha256": "57383736ccebf7357e733d726a818437e5004623b1e06134b6b88b06483d23a9",
+   "bytes": 182645
+  },
+  {
+   "path": "screens/publik/pengumuman-pengumuman-01-1280x720.png",
+   "sha256": "2234401871a713abc5bc65f995b7da0c1be1e552239cc5dfa8be2c10bf69e2de",
+   "bytes": 243806
+  },
+  {
+   "path": "screens/publik/pengumuman-pengumuman-01-1440x900.png",
+   "sha256": "9785da29321cd2eff3494ae3de13daae342eb1cbcf8ab8e1fd5d43dcf5e62366",
+   "bytes": 265860
+  },
+  {
+   "path": "screens/publik/pengumuman-pengumuman-01-360x740.png",
+   "sha256": "505c61bb88be2ddb84afa336b836df3f4b9ce7d47f8f1fc7e178b433ef9b2bda",
+   "bytes": 137119
+  },
+  {
+   "path": "screens/publik/pengumuman-pengumuman-01-768x1024.png",
+   "sha256": "75c2ea0dc4b7b1ccf3eda6b2ad77e5a9c2ea884ecfa66a6ddb09573e94ebd570",
+   "bytes": 183637
+  },
+  {
+   "path": "screens/publik/program-1-1280x720.png",
+   "sha256": "0ff359207685fbe2943d44356aeae2b37732c18f857ae6771005a3a73bb62a41",
+   "bytes": 178277
+  },
+  {
+   "path": "screens/publik/program-1-1440x900.png",
+   "sha256": "1fca79534a0041e217df9f883d65c8ac5146d41ec9ff89fa5cc61cc41b729af8",
+   "bytes": 197044
+  },
+  {
+   "path": "screens/publik/program-1-360x740.png",
+   "sha256": "df8c471194100a2a8723cf5b61d4c185d81a97df6e26080d70e73cea73c19531",
+   "bytes": 61307
+  },
+  {
+   "path": "screens/publik/program-1-768x1024.png",
+   "sha256": "cd921f3fa00f6e604c131a0a3f1246888613015445ce95dcc18fb699238cdc01",
+   "bytes": 181290
+  },
+  {
+   "path": "screens/publik/program-1280x720.png",
+   "sha256": "ee6d2e7f613a74cf3cb932f0a200141bc50c6d5c4e153b8bc738d2e1fa00b571",
+   "bytes": 316661
+  },
+  {
+   "path": "screens/publik/program-1440x900.png",
+   "sha256": "52c88afd17bc9e51fb8e95a5321b02b226e4ecade12bc38742d3e804db9d3ca3",
+   "bytes": 343169
+  },
+  {
+   "path": "screens/publik/program-360x740.png",
+   "sha256": "b2fda40d4dcc2072dc067616a2dc147a2886f4ae0672eb679ccd087017feee7c",
+   "bytes": 240811
+  },
+  {
+   "path": "screens/publik/program-768x1024.png",
+   "sha256": "b615e0357cb6bc65d5abee6536e0ccc99bb52e6858d9ed96a33eb2a859a94a3f",
+   "bytes": 283891
+  },
+  {
+   "path": "screens/publik/program-program-01-1280x720.png",
+   "sha256": "224ae5c3b697ce606ea1b124d09363727349c6d1923fa0733abea3345494f7dd",
+   "bytes": 261122
+  },
+  {
+   "path": "screens/publik/program-program-01-1440x900.png",
+   "sha256": "740779b91a35f43be1cf765901bff58ca433c7f7aa2f1fdaff098a77bbbbbd6f",
+   "bytes": 281650
+  },
+  {
+   "path": "screens/publik/program-program-01-360x740.png",
+   "sha256": "d3fce4e2e261d2a0306ecd651ed02c2484f5fc3828e25c0cff63ed1a6833e004",
+   "bytes": 145531
+  },
+  {
+   "path": "screens/publik/program-program-01-768x1024.png",
+   "sha256": "c21e8222299b3d767eb52a2d3e44fd8f22ade890b7ef2f456397b7a184b6d108",
+   "bytes": 176932
+  },
+  {
+   "path": "screens/publik/register-1280x720.png",
+   "sha256": "372472d0f1e7499b9a62f72040f586d27b15ac94cfdbb77de2d92e723e6c68d5",
+   "bytes": 236159
+  },
+  {
+   "path": "screens/publik/register-1440x900.png",
+   "sha256": "f2e0b4b78661c0c1007a267511b972ee01cb78e5a60b99e2decd9031709397e4",
+   "bytes": 251320
+  },
+  {
+   "path": "screens/publik/register-360x740.png",
+   "sha256": "c83891285afd3c726839e4de0cfd45d8c1ceee254189ec34918df81635a02a22",
+   "bytes": 84885
+  },
+  {
+   "path": "screens/publik/register-768x1024.png",
+   "sha256": "dac149f89080b9a424eb6a2d89de89b6becb257099b31ebb2ee0574d4b260050",
+   "bytes": 182071
+  },
+  {
+   "path": "screens/publik/sertifikat-verifikasi-A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1-1280x720.png",
+   "sha256": "e106d7e31fe373d96b5549665bc20e9d7b86d411ac215363ed71d377f566397a",
+   "bytes": 175973
+  },
+  {
+   "path": "screens/publik/sertifikat-verifikasi-A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1-1440x900.png",
+   "sha256": "be10c25f9446874e4e0791208ae1001d45ad382f44a1d92c5c7cd7b9b6b46fe6",
+   "bytes": 224687
+  },
+  {
+   "path": "screens/publik/sertifikat-verifikasi-A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1-360x740.png",
+   "sha256": "765ee11ecb487427f30860c12a983c4ceddf6a0aa30a08ae4a146d7046b775ae",
+   "bytes": 94445
+  },
+  {
+   "path": "screens/publik/sertifikat-verifikasi-A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1-768x1024.png",
+   "sha256": "a4bd3a1e8da78f81eda9ee3e8c8198c51610865be1389ae785af7bbe2de159cb",
+   "bytes": 150307
+  },
+  {
+   "path": "screens/publik/sertifikat-verifikasi-C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3-1280x720.png",
+   "sha256": "75280d09aa8b39d936e0bb4bbbc6ce63a75f2dfe16064dcbf6b9ab5032a15a3c",
+   "bytes": 195559
+  },
+  {
+   "path": "screens/publik/sertifikat-verifikasi-C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3-1440x900.png",
+   "sha256": "74abd43b6f2c57e9eb9fb7a86c31386f3139d3d4f3c7f3fb4fc3b8fe11faf4d4",
+   "bytes": 234869
+  },
+  {
+   "path": "screens/publik/sertifikat-verifikasi-C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3-360x740.png",
+   "sha256": "8165ed96d9f08979e437ed504a9301e4976cccf5e81d761c86da4728f009504d",
+   "bytes": 104561
+  },
+  {
+   "path": "screens/publik/sertifikat-verifikasi-C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3-768x1024.png",
+   "sha256": "7cc07a08d01d3d094705b3e9d2068938aac0389bac87516c262009915165c5e5",
+   "bytes": 156124
+  },
+  {
+   "path": "screens/super_admin/settings-security-1280x720.png",
+   "sha256": "8081382096bb56dd1b1e30068e8f5e114f8c15ec284906d2bbf66dedf9b8e3c5",
+   "bytes": 257590
+  },
+  {
+   "path": "screens/super_admin/settings-security-1440x900.png",
+   "sha256": "7d59ac540680e57b33e1201f95e189f98cf1893da1fa35750352e82330ec3246",
+   "bytes": 195787
+  },
+  {
+   "path": "screens/super_admin/settings-security-360x740.png",
+   "sha256": "3c2d06b7a6eae281204f63f967a1621fb5dceeec9a5cd1ea96e1708e8e4d8063",
+   "bytes": 127880
+  },
+  {
+   "path": "screens/super_admin/settings-security-768x1024.png",
+   "sha256": "fa1a3fa57be6d47d5d706d8917df46b46283caa4d0b5475ee0d5868e3c954ed9",
+   "bytes": 139779
+  },
+  {
+   "path": "screens/super_admin/super-admin-1280x720.png",
+   "sha256": "ff480eb0973a8b7a79036063d218c0427401b32421c1fdc5fd193886f3c2447b",
+   "bytes": 314056
+  },
+  {
+   "path": "screens/super_admin/super-admin-1440x900.png",
+   "sha256": "a9e5b37dedb0cae14f739dc11d60c71b7008fd4f24b2543dab91aae3ee91884c",
+   "bytes": 325305
+  },
+  {
+   "path": "screens/super_admin/super-admin-360x740.png",
+   "sha256": "a4bfa7215da58b50160f258c1f054c5622207665dcbb45d1a6fa3f6e0ee5bfe0",
+   "bytes": 197921
+  },
+  {
+   "path": "screens/super_admin/super-admin-768x1024.png",
+   "sha256": "76733a37ea457ae34415a17bb0b2788928e38e61dd5f12beee1413a93e17df43",
+   "bytes": 345446
+  },
+  {
+   "path": "screens/super_admin/super-admin-admins-1280x720.png",
+   "sha256": "b949a8c34e01c02abd0cbc96b1a60c015c9eac5abc4154d693d920d100df97cf",
+   "bytes": 155360
+  },
+  {
+   "path": "screens/super_admin/super-admin-admins-1440x900.png",
+   "sha256": "27cdb459dc132fc680b1d21f79b8fef4a4a6a1fbe057e5755d108ae9526266bc",
+   "bytes": 173505
+  },
+  {
+   "path": "screens/super_admin/super-admin-admins-360x740.png",
+   "sha256": "f27ff36f3b050f5179e2e91d6d9fc8ae7b590e47f589d23ce10a3730542c777d",
+   "bytes": 52939
+  },
+  {
+   "path": "screens/super_admin/super-admin-admins-768x1024.png",
+   "sha256": "4d4a2d258ac82c35a2441bae252e1201a678eeecc45606c64ad67dc685362d2b",
+   "bytes": 163659
+  },
+  {
+   "path": "screens/super_admin/super-admin-audit-1280x720.png",
+   "sha256": "b3278219dd097697654688d3fdf3a9dd6113180fd6c900d26db391458cd2ac4c",
+   "bytes": 410945
+  },
+  {
+   "path": "screens/super_admin/super-admin-audit-1440x900.png",
+   "sha256": "a10a3d965504b4a5af95e07093d87ab721dd31666f1a0241f8094cdfdda84061",
+   "bytes": 435878
+  },
+  {
+   "path": "screens/super_admin/super-admin-audit-360x740.png",
+   "sha256": "486491ddbf88e61acfe7c0265eddd4a5941816238e426a75a6849c6561bbf5be",
+   "bytes": 250209
+  },
+  {
+   "path": "screens/super_admin/super-admin-audit-768x1024.png",
+   "sha256": "904f6831d72aec86fd735ddc2b6ae2a059559c7cb5dd56325e14b5b1860ad300",
+   "bytes": 425947
+  },
+  {
+   "path": "screens/super_admin/super-admin-integrations-1280x720.png",
+   "sha256": "742ee8af0a4ee19976f6416d699e6957746278639d1f2d7619195f73d199ce50",
+   "bytes": 160164
+  },
+  {
+   "path": "screens/super_admin/super-admin-integrations-1440x900.png",
+   "sha256": "9192c5be631d591317591ec405bf8cf964fed33844c20d6f0c8a1cde506e8776",
+   "bytes": 179165
+  },
+  {
+   "path": "screens/super_admin/super-admin-integrations-360x740.png",
+   "sha256": "0b138c97364f6ae58cc96c21df6f8d97560e42f6c895b5b1ec49f898b8609a7a",
+   "bytes": 58106
+  },
+  {
+   "path": "screens/super_admin/super-admin-integrations-768x1024.png",
+   "sha256": "6408816c8f3a938abc1739f280befc745f2b67b784d82742e3789c3f5f1c73a4",
+   "bytes": 165765
+  }
+ ]
+}

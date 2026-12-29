@@ -1,0 +1,830 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import './tokens.css';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+
+/* Light mode only per DESIGN.md (mode gelap tidak didukung). */
+
+@theme inline {
+    --font-sans: var(--ds-font-family);
+
+    --radius-lg: var(--ds-radius-card);
+    --radius-md: var(--ds-radius-input);
+    --radius-sm: var(--ds-radius-input);
+    --radius-panel: var(--ds-radius-panel);
+    --radius-card: var(--ds-radius-card);
+    --radius-inner: var(--ds-radius-inner);
+    --radius-input: var(--ds-radius-input);
+    --radius-button: var(--ds-radius-button);
+    --radius-pill: var(--ds-radius-pill);
+    --radius-rail-frame: var(--ds-radius-rail-frame);
+    --radius-rail: var(--ds-radius-rail);
+
+    --shadow-card: var(--ds-shadow-card);
+    --shadow-halo: var(--ds-shadow-halo);
+    --shadow-item: var(--ds-shadow-item);
+
+    --color-background: var(--ds-background-start);
+    --color-bg-base-top: var(--ds-bg-base-top);
+    --color-bg-base-mid: var(--ds-bg-base-mid);
+    --color-bg-base-bottom: var(--ds-bg-base-bottom);
+    --color-bg-blob-blue: var(--ds-bg-blob-blue);
+    --color-bg-blob-mint: var(--ds-bg-blob-mint);
+    --color-bg-blob-peach: var(--ds-bg-blob-peach);
+    --color-bg-blob-rose: var(--ds-bg-blob-rose);
+    --color-bg-blob-gold: var(--ds-bg-blob-gold);
+    --color-foreground: var(--ds-text);
+    --color-ink: var(--ds-text);
+    --color-ink-secondary: var(--ds-text-secondary);
+    --color-ink-muted: var(--ds-text-muted);
+
+    --color-card: var(--ds-surface);
+    --color-card-foreground: var(--ds-text);
+    --color-popover: var(--ds-surface);
+    --color-popover-foreground: var(--ds-text);
+
+    --color-primary: var(--ds-primary);
+    --color-primary-foreground: var(--ds-surface);
+    --color-primary-dark: var(--ds-primary-dark);
+    --color-primary-light: var(--ds-primary-light);
+    --color-chart-active: var(--ds-chart-active);
+    --color-chart-inactive: var(--ds-chart-inactive);
+
+    --color-secondary: var(--ds-surface-soft);
+    --color-secondary-foreground: var(--ds-text);
+    --color-success: var(--ds-success);
+    --color-warning: var(--ds-warning);
+    --color-danger: var(--ds-danger);
+    --color-destructive: var(--ds-danger);
+    --color-destructive-foreground: var(--ds-surface);
+
+    --color-muted: var(--ds-surface-soft);
+    --color-muted-foreground: var(--ds-text-secondary);
+    --color-accent: var(--ds-tag-blue-bg);
+    --color-accent-foreground: var(--ds-text);
+
+    --color-surface: var(--ds-surface);
+    --color-surface-soft: var(--ds-surface-soft);
+    --color-border: var(--ds-border);
+    --color-input-border: var(--ds-input-border);
+    --color-ring: var(--ds-primary);
+
+    --color-tag-blue-bg: var(--ds-tag-blue-bg);
+    --color-tag-blue-text: var(--ds-tag-blue-text);
+    --color-tag-teal-bg: var(--ds-tag-teal-bg);
+    --color-tag-teal-text: var(--ds-tag-teal-text);
+    --color-tag-amber-bg: var(--ds-tag-amber-bg);
+    --color-tag-amber-text: var(--ds-tag-amber-text);
+    --color-tag-rose-bg: var(--ds-tag-rose-bg);
+    --color-tag-rose-text: var(--ds-tag-rose-text);
+    --color-tag-green-bg: var(--ds-tag-green-bg);
+    --color-tag-green-text: var(--ds-tag-green-text);
+    --color-tag-slate-bg: var(--ds-tag-slate-bg);
+    --color-tag-slate-text: var(--ds-tag-slate-text);
+    --color-tag-red-bg: var(--ds-tag-red-bg);
+    --color-tag-red-text: var(--ds-tag-red-text);
+
+    --color-chart-1: var(--ds-primary);
+    --color-chart-2: var(--ds-chart-active);
+    --color-chart-3: var(--ds-success);
+    --color-chart-4: var(--ds-warning);
+    --color-chart-5: var(--ds-danger);
+
+    --color-sidebar: var(--ds-primary);
+    --color-sidebar-foreground: var(--ds-surface);
+    --color-sidebar-primary: var(--ds-surface);
+    --color-sidebar-primary-foreground: var(--ds-primary);
+    --color-sidebar-accent: var(--ds-rail-active-bg);
+    --color-sidebar-accent-foreground: var(--ds-surface);
+    --color-sidebar-border: var(--ds-rail-top-edge);
+    --color-sidebar-ring: var(--ds-rail-active-edge);
+}
+
+:root {
+    color-scheme: light;
+    --background: var(--ds-background-start);
+    --foreground: var(--ds-text);
+    --card: var(--ds-surface);
+    --card-foreground: var(--ds-text);
+    --popover: var(--ds-surface);
+    --popover-foreground: var(--ds-text);
+    --primary: var(--ds-primary);
+    --primary-foreground: var(--ds-surface);
+    --secondary: var(--ds-surface-soft);
+    --secondary-foreground: var(--ds-text);
+    --muted: var(--ds-surface-soft);
+    --muted-foreground: var(--ds-text-secondary);
+    --accent: var(--ds-tag-blue-bg);
+    --accent-foreground: var(--ds-text);
+    --destructive: var(--ds-danger);
+    --destructive-foreground: var(--ds-surface);
+    --success: var(--ds-success);
+    --warning: var(--ds-warning);
+    --border: var(--ds-border);
+    --input: var(--ds-input-border);
+    --ring: var(--ds-primary);
+    --chart-1: var(--ds-primary);
+    --chart-2: var(--ds-chart-active);
+    --chart-3: var(--ds-success);
+    --chart-4: var(--ds-warning);
+    --chart-5: var(--ds-danger);
+    --radius: var(--ds-radius-card);
+    --sidebar: var(--ds-primary);
+    --sidebar-foreground: var(--ds-surface);
+    --sidebar-primary: var(--ds-surface);
+    --sidebar-primary-foreground: var(--ds-primary);
+    --sidebar-accent: var(--ds-rail-active-bg);
+    --sidebar-accent-foreground: var(--ds-surface);
+    --sidebar-border: var(--ds-rail-top-edge);
+    --sidebar-ring: var(--ds-rail-active-edge);
+}
+
+@layer base {
+    * {
+        @apply border-border;
+    }
+
+    html {
+        color-scheme: light;
+    }
+
+    :focus-visible {
+        outline: 2px solid var(--ds-focus-ring);
+        outline-offset: 2px;
+    }
+
+    .sidebar-scrollbar-hidden {
+        scrollbar-width: none;
+    }
+
+    .sidebar-scrollbar-hidden::-webkit-scrollbar {
+        display: none;
+    }
+
+    body {
+        @apply text-foreground;
+        min-height: 100vh;
+        position: relative;
+        font-family: var(--ds-font-family);
+        font-size: var(--ds-text-body-size);
+        font-weight: var(--ds-text-body-weight);
+        line-height: 1.5;
+        /* Fallback warna dasar bila lapisan AppBackground belum tampil. */
+        background-color: var(--ds-bg-base-mid);
+    }
+
+    input,
+    textarea,
+    select,
+    button {
+        font: inherit;
+    }
+
+    #app {
+        position: relative;
+        z-index: 1;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+            scroll-behavior: auto !important;
+            transition-duration: 0.01ms !important;
+            animation-duration: 0.01ms !important;
+        }
+    }
+}
+
+@layer components {
+    /* ---- Latar aplikasi: satu lapisan fixed, CSS gradient saja ---- */
+    .app-background {
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+        overflow: hidden;
+        pointer-events: none;
+        background: linear-gradient(
+            160deg,
+            var(--ds-bg-base-top) 0%,
+            var(--ds-bg-base-mid) 50%,
+            var(--ds-bg-base-bottom) 100%
+        );
+        --bg-blob-scale: 1;
+    }
+
+    .app-background__blob {
+        position: absolute;
+        left: var(--blob-x);
+        top: var(--blob-y);
+        width: calc(var(--blob-r) * 2 * var(--bg-blob-scale));
+        height: calc(var(--blob-r) * 2 * var(--bg-blob-scale));
+        background: radial-gradient(
+            circle closest-side at 50% 50%,
+            var(--blob-color) 0%,
+            transparent 60%
+        );
+        transform: translate(-50%, -50%);
+        animation: ds-blob-drift var(--blob-duration) ease-in-out infinite alternate;
+    }
+
+    .app-background__blob--blue {
+        --blob-color: var(--ds-bg-blob-blue);
+        --blob-x: 12%;
+        --blob-y: 8%;
+        --blob-r: 45vw;
+        --blob-duration: 52s;
+        --blob-dx: 2.5vw;
+        --blob-dy: 1.5vh;
+    }
+
+    .app-background__blob--mint {
+        --blob-color: var(--ds-bg-blob-mint);
+        --blob-x: 88%;
+        --blob-y: 12%;
+        --blob-r: 40vw;
+        --blob-duration: 61s;
+        --blob-dx: -2vw;
+        --blob-dy: 2vh;
+    }
+
+    .app-background__blob--gold {
+        --blob-color: var(--ds-bg-blob-gold);
+        --blob-x: 50%;
+        --blob-y: 45%;
+        --blob-r: 26vw;
+        --blob-duration: 47s;
+        --blob-dx: 1.5vw;
+        --blob-dy: -1.5vh;
+    }
+
+    .app-background__blob--peach {
+        --blob-color: var(--ds-bg-blob-peach);
+        --blob-x: 85%;
+        --blob-y: 80%;
+        --blob-r: 42vw;
+        --blob-duration: 58s;
+        --blob-dx: -2.5vw;
+        --blob-dy: -1.5vh;
+    }
+
+    .app-background__blob--rose {
+        --blob-color: var(--ds-bg-blob-rose);
+        --blob-x: 10%;
+        --blob-y: 88%;
+        --blob-r: 38vw;
+        --blob-duration: 66s;
+        --blob-dx: 2vw;
+        --blob-dy: -1vh;
+    }
+
+    @keyframes ds-blob-drift {
+        from {
+            transform: translate(-50%, -50%);
+        }
+        to {
+            transform: translate(
+                calc(-50% + var(--blob-dx)),
+                calc(-50% + var(--blob-dy))
+            );
+        }
+    }
+
+    @media (max-width: 767px) {
+        .app-background {
+            --bg-blob-scale: 0.7;
+        }
+
+        /* Drift dimatikan di ponsel agar scroll tetap ringan. */
+        .app-background__blob {
+            animation: none;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .app-background__blob {
+            animation: none;
+        }
+    }
+
+    /* ---- Panel: bingkai kaca tingkat atas ---- */
+    .panel {
+        min-width: 0;
+        border: 1px solid var(--ds-panel-border);
+        border-radius: var(--ds-radius-panel);
+        padding: var(--ds-panel-padding);
+        background: var(--ds-panel-bg);
+        box-shadow: var(--ds-shadow-halo);
+        backdrop-filter: blur(var(--ds-panel-blur));
+        -webkit-backdrop-filter: blur(var(--ds-panel-blur));
+    }
+
+    .panel-flush {
+        padding: 0;
+    }
+
+    /* ---- Card: permukaan putih solid di dalam Panel ---- */
+    .card-surface {
+        border-radius: var(--ds-radius-card);
+        padding: var(--ds-card-padding);
+        background: var(--ds-surface);
+        box-shadow: var(--ds-shadow-card);
+    }
+
+    /* ---- Dashboard ringkas: kartu lebih kecil di beranda semua peran ---- */
+    .dashboard-compact {
+        --ds-card-header-mb: var(--ds-dash-card-header-mb);
+    }
+
+    .dashboard-compact .panel {
+        border-radius: var(--ds-dash-radius-panel);
+        padding: var(--ds-dash-panel-padding);
+    }
+
+    .dashboard-compact .card-surface {
+        border-radius: var(--ds-dash-radius-card);
+        padding: var(--ds-dash-card-padding);
+    }
+
+    .dashboard-compact .soft-inner,
+    .dashboard-compact .item-surface {
+        border-radius: var(--ds-dash-radius-inner);
+    }
+
+    .dashboard-compact .text-stat {
+        font-size: var(--ds-dash-stat-size);
+    }
+
+    .dashboard-compact .stat-compact .panel {
+        padding: var(--ds-dash-compact-panel-padding);
+    }
+
+    .dashboard-compact .stat-compact .card-surface {
+        padding: var(--ds-dash-compact-card-padding);
+    }
+
+    .dashboard-compact .stat-compact .text-stat {
+        font-size: var(--ds-dash-compact-stat-size);
+    }
+
+    .dashboard-compact .stat-compact .text-small {
+        font-size: var(--ds-dash-compact-small-size);
+    }
+
+    /* Empty state lebih ringkas di dashboard agar kartu tidak tinggi. */
+    .empty-state {
+        padding: 2.5rem 1rem;
+    }
+
+    .empty-state-icon {
+        width: 3rem;
+        height: 3rem;
+    }
+
+    .dashboard-compact .empty-state {
+        padding: 1.25rem 0.75rem;
+    }
+
+    .dashboard-compact .empty-state-icon {
+        width: 2.25rem;
+        height: 2.25rem;
+    }
+
+    /* ---- Kartu lunak: pesan, ringkasan detail ---- */
+    .soft-inner {
+        border: 1px solid var(--ds-border);
+        border-radius: var(--ds-radius-inner);
+        background: linear-gradient(180deg, var(--ds-surface) 0%, var(--ds-surface-soft) 100%);
+        box-shadow: var(--ds-shadow-item);
+    }
+
+    /* ---- Item di dalam Card: border 1px + soft shadow, tanpa halo ---- */
+    .item-surface {
+        border: 1px solid var(--ds-border);
+        border-radius: var(--ds-radius-inner);
+        background: var(--ds-surface);
+        box-shadow: var(--ds-shadow-item);
+    }
+
+    /* ---- Overlay modal/drawer ---- */
+    .modal-overlay {
+        background: var(--ds-overlay-bg);
+        backdrop-filter: blur(var(--ds-overlay-blur));
+        -webkit-backdrop-filter: blur(var(--ds-overlay-blur));
+    }
+
+    .form-modal-overlay {
+        background: var(--ds-overlay-bg-strong);
+        backdrop-filter: blur(var(--ds-overlay-blur-strong));
+        -webkit-backdrop-filter: blur(var(--ds-overlay-blur-strong));
+    }
+
+    /* ---- Rail biru glossy ---- */
+    .app-rail {
+        position: relative;
+        overflow: hidden;
+        border-radius: var(--ds-radius-rail);
+        border-top: 1px solid var(--ds-rail-top-edge);
+        background:
+            linear-gradient(135deg, var(--ds-rail-highlight), transparent 45%),
+            linear-gradient(180deg, var(--ds-rail-from), var(--ds-rail-to));
+        box-shadow:
+            inset 0 1px 0 var(--ds-rail-top-edge),
+            inset 0 -12px 24px var(--ds-rail-bottom-shade),
+            0 18px 40px var(--ds-rail-shadow);
+    }
+
+    .app-rail::before {
+        position: absolute;
+        inset: 0;
+        content: '';
+        pointer-events: none;
+        background: linear-gradient(155deg, var(--ds-rail-highlight), transparent 38%);
+    }
+
+    .app-rail-frame {
+        border: 1px solid var(--ds-panel-border);
+        border-radius: var(--ds-radius-rail-frame);
+        padding: var(--ds-rail-frame-padding);
+        background: var(--ds-panel-bg);
+        box-shadow: var(--ds-shadow-halo);
+        backdrop-filter: blur(var(--ds-panel-blur));
+        -webkit-backdrop-filter: blur(var(--ds-panel-blur));
+    }
+
+    .rail-item {
+        display: flex;
+        min-height: 44px;
+        width: 100%;
+        align-items: center;
+        gap: 10px;
+        border-radius: 14px;
+        padding: 0 10px;
+        color: var(--ds-rail-icon);
+        font-size: var(--ds-text-menu-size);
+        font-weight: var(--ds-text-menu-weight);
+        line-height: 1.2;
+        transition:
+            background-color var(--ds-motion-fast) ease,
+            color var(--ds-motion-fast) ease,
+            box-shadow var(--ds-motion-fast) ease;
+        cursor: pointer;
+    }
+
+    .rail-item:hover {
+        background: var(--ds-rail-hover-bg);
+        color: var(--ds-rail-icon-strong);
+    }
+
+    .rail-item:focus-visible {
+        outline: 2px solid var(--ds-rail-active-edge);
+        outline-offset: 2px;
+    }
+
+    .rail-item.is-active,
+    .rail-item[aria-current='page'] {
+        background: var(--ds-rail-active-bg);
+        color: var(--ds-rail-icon-strong);
+        box-shadow:
+            inset 0 1px 0 var(--ds-rail-active-edge),
+            0 0 0 1px var(--ds-rail-active-ring),
+            0 8px 18px var(--ds-rail-active-glow);
+    }
+
+    .rail-item.is-disabled {
+        color: var(--ds-rail-icon);
+        cursor: default;
+    }
+
+    .rail-item.is-disabled:hover {
+        background: transparent;
+        color: var(--ds-rail-icon);
+    }
+
+    .rail-divider {
+        border-color: var(--ds-rail-divider);
+    }
+
+    /* ---- Tipografi ---- */
+    .text-page-title {
+        font-size: var(--ds-text-page-title-size);
+        font-weight: var(--ds-text-page-title-weight);
+        line-height: 1.25;
+        letter-spacing: -0.01em;
+    }
+
+    .text-card-title {
+        font-size: var(--ds-text-card-title-size);
+        font-weight: var(--ds-text-card-title-weight);
+        line-height: 1.3;
+    }
+
+    .text-body {
+        font-size: var(--ds-text-body-size);
+        font-weight: var(--ds-text-body-weight);
+    }
+
+    .text-small {
+        font-size: var(--ds-text-small-size);
+        font-weight: var(--ds-text-small-weight);
+    }
+
+    .text-input {
+        font-size: var(--ds-text-input-size);
+        font-weight: var(--ds-text-input-weight);
+    }
+
+    .text-button {
+        font-size: var(--ds-text-button-size);
+        font-weight: var(--ds-text-button-weight);
+    }
+
+    .text-menu {
+        font-size: var(--ds-text-menu-size);
+        font-weight: var(--ds-text-menu-weight);
+    }
+
+    .text-table-head {
+        font-size: var(--ds-text-table-head-size);
+        font-weight: var(--ds-text-table-head-weight);
+        letter-spacing: 0.02em;
+        text-transform: uppercase;
+    }
+
+    .text-table-cell {
+        font-size: var(--ds-text-table-cell-size);
+        font-weight: var(--ds-text-table-cell-weight);
+    }
+
+    .text-tag {
+        font-size: var(--ds-text-tag-size);
+        font-weight: var(--ds-text-tag-weight);
+        line-height: 1;
+    }
+
+    .text-stat {
+        font-size: var(--ds-text-stat-size);
+        font-weight: var(--ds-text-stat-weight);
+        line-height: 1.1;
+        letter-spacing: -0.02em;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .tabular-nums {
+        font-variant-numeric: tabular-nums;
+    }
+
+    /* ---- Tombol ikon bulat 36px (44px di mobile) ---- */
+    .btn-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 2.75rem;
+        height: 2.75rem;
+        flex-shrink: 0;
+        border: 1px solid var(--ds-border);
+        border-radius: var(--ds-radius-pill);
+        background: var(--ds-surface);
+        color: var(--ds-text-secondary);
+        box-shadow: var(--ds-shadow-item);
+        transition: background-color var(--ds-motion-fast) ease, color var(--ds-motion-fast) ease;
+    }
+
+    .btn-icon:hover {
+        background: var(--ds-surface-soft);
+        color: var(--ds-text);
+    }
+
+    @media (min-width: 768px) {
+        .btn-icon {
+            width: 2.25rem;
+            height: 2.25rem;
+        }
+    }
+
+    /* ---- Skeleton shimmer ---- */
+    .skeleton-shimmer {
+        background: linear-gradient(
+            90deg,
+            var(--ds-surface-soft) 25%,
+            var(--ds-surface) 50%,
+            var(--ds-surface-soft) 75%
+        );
+        background-size: 200% 100%;
+        animation: ds-shimmer 1.4s ease-in-out infinite;
+    }
+
+    @keyframes ds-shimmer {
+        0% {
+            background-position: 200% 0;
+        }
+        100% {
+            background-position: -200% 0;
+        }
+    }
+
+    @media (max-width: 767px) {
+        .panel {
+            padding: var(--ds-panel-padding-mobile);
+        }
+
+        .card-surface {
+            padding: var(--ds-card-padding-mobile);
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .skeleton-shimmer {
+            animation: none;
+        }
+    }
+}
+
+/* Fallback tanpa backdrop-filter (DESIGN.md): Panel putih 75% tanpa blur */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .panel,
+    .app-rail-frame {
+        background: var(--ds-panel-fallback-bg);
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+    }
+
+    .app-rail {
+        background: linear-gradient(180deg, var(--ds-rail-from-solid), var(--ds-rail-to-solid));
+    }
+
+    .app-rail::before {
+        display: none;
+    }
+
+    .modal-overlay,
+    .form-modal-overlay {
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+    }
+}
+
+/* ---- Warna ikon Lucide ----
+   Setiap kelompok ikon memakai warna semantik dari token agar tidak monoton.
+   Ikon di dalam teks, tombol, tautan, atau lencana berwarna tetap mengikuti
+   warna induknya supaya kontras teks tetap terjaga. */
+svg.lucide:where(:not(
+        [class*='text-primary'],
+        [class*='text-success'],
+        [class*='text-danger'],
+        [class*='text-warning'],
+        [class*='text-white'],
+        [class*='text-foreground'],
+        [class*='text-tag-']
+    )):where(:not(
+        [class*='text-primary'] *,
+        [class*='text-success'] *,
+        [class*='text-danger'] *,
+        [class*='text-warning'] *,
+        [class*='text-white'] *,
+        [class*='text-primary-foreground'] *,
+        [class*='text-tag-'] *,
+        [class*='bg-tag-'] *,
+        [class*='bg-primary'] *,
+        [class*='bg-danger'] *,
+        [class*='bg-success'] *,
+        .app-rail *
+    )) {
+    color: var(--_icon-color, var(--ds-tag-blue-text));
+}
+
+svg.lucide-mail,
+svg.lucide-mail-plus,
+svg.lucide-message-square-text,
+svg.lucide-megaphone,
+svg.lucide-bell,
+svg.lucide-phone,
+svg.lucide-send,
+svg.lucide-download,
+svg.lucide-upload,
+svg.lucide-printer,
+svg.lucide-external-link,
+svg.lucide-paperclip,
+svg.lucide-qr-code,
+svg.lucide-scan-line,
+svg.lucide-scan-search,
+svg.lucide-copy,
+svg.lucide-package,
+svg.lucide-funnel,
+svg.lucide-info {
+    --_icon-color: var(--ds-icon-sky);
+}
+
+svg.lucide-users,
+svg.lucide-users-round,
+svg.lucide-user-round,
+svg.lucide-user-plus,
+svg.lucide-user-minus,
+svg.lucide-user-check,
+svg.lucide-user-x,
+svg.lucide-user-cog,
+svg.lucide-id-card,
+svg.lucide-briefcase,
+svg.lucide-map-pin,
+svg.lucide-pin,
+svg.lucide-globe,
+svg.lucide-building-complex,
+svg.lucide-landmark,
+svg.lucide-school {
+    --_icon-color: var(--ds-tag-teal-text);
+}
+
+svg.lucide-graduation-cap,
+svg.lucide-award,
+svg.lucide-badge-check,
+svg.lucide-star,
+svg.lucide-target,
+svg.lucide-book-open,
+svg.lucide-book-open-check,
+svg.lucide-book-open-text,
+svg.lucide-video,
+svg.lucide-camera,
+svg.lucide-camera-off,
+svg.lucide-play,
+svg.lucide-palette,
+svg.lucide-notebook-pen,
+svg.lucide-pencil,
+svg.lucide-pen-line,
+svg.lucide-type,
+svg.lucide-layers {
+    --_icon-color: var(--ds-icon-violet);
+}
+
+svg.lucide-check,
+svg.lucide-check-check,
+svg.lucide-circle-check,
+svg.lucide-save,
+svg.lucide-banknote,
+svg.lucide-wallet-cards,
+svg.lucide-piggy-bank,
+svg.lucide-percent,
+svg.lucide-shield-check {
+    --_icon-color: var(--ds-tag-green-text);
+}
+
+svg.lucide-clock,
+svg.lucide-hourglass,
+svg.lucide-timer,
+svg.lucide-calendar-clock,
+svg.lucide-rotate-ccw-clock,
+svg.lucide-file-clock,
+svg.lucide-circle-exclamation-point,
+svg.lucide-triangle-exclamation-point,
+svg.lucide-shield-exclamation-point,
+svg.lucide-refresh-cw,
+svg.lucide-rotate-ccw,
+svg.lucide-undo-2,
+svg.lucide-loader-circle,
+svg.lucide-key-round,
+svg.lucide-lock,
+svg.lucide-lock-open,
+svg.lucide-lock-keyhole,
+svg.lucide-zap {
+    --_icon-color: var(--ds-tag-amber-text);
+}
+
+svg.lucide-calendar-days,
+svg.lucide-calendar-range,
+svg.lucide-chart-column,
+svg.lucide-activity,
+svg.lucide-trending-up,
+svg.lucide-trending-down {
+    --_icon-color: var(--ds-tag-rose-text);
+}
+
+svg.lucide-trash,
+svg.lucide-ban,
+svg.lucide-shield-x,
+svg.lucide-circle-x {
+    --_icon-color: var(--ds-tag-red-text);
+}
+
+svg.lucide-arrow-left,
+svg.lucide-arrow-right,
+svg.lucide-chevron-down,
+svg.lucide-chevron-up,
+svg.lucide-chevron-left,
+svg.lucide-chevron-right,
+svg.lucide-chevrons-up-down,
+svg.lucide-x,
+svg.lucide-menu,
+svg.lucide-ellipsis,
+svg.lucide-settings,
+svg.lucide-settings-2,
+svg.lucide-sliders-horizontal,
+svg.lucide-plug,
+svg.lucide-log-in,
+svg.lucide-log-out,
+svg.lucide-database,
+svg.lucide-hard-drive,
+svg.lucide-eye-off {
+    --_icon-color: var(--ds-tag-slate-text);
+}

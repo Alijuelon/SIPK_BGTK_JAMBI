@@ -1,0 +1,20 @@
+{
+  "accounts": 14,
+  "viewports": 4,
+  "totalMeasurements": 56,
+  "failures": [],
+  "inputsByViewport": {
+    "1280x656": {
+      "input": {
+        "size": 13,
+        "height": 40
+      }
+    },
+    "768x1024": {
+      "input": {
+        "size": 13,
+        "height": 40
+      }
+    }
+  }
+}

@@ -1,0 +1,46 @@
+{
+    "activities": {
+        "open": 1,
+        "pending": 2,
+        "graduation": 3
+    },
+    "applications": {
+        "peserta": 1,
+        "graduation_passed": 2,
+        "graduation_failed": 4
+    },
+    "sessions": {
+        "open": 1,
+        "graduation": 2
+    },
+    "assessments": {
+        "pre_test": 1,
+        "post_test": 2
+    },
+    "announcement_slug": "pendaftaran-pembukaan-pelatihan-sd",
+    "certificates": {
+        "signed_token": "A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1",
+        "revoked_token": "C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3",
+        "signed_document_id": 1,
+        "revoked_document_id": 3
+    },
+    "accounts": {
+        "super_admin": "super.admin@sipk.test",
+        "admin_bgtk": "admin.bgtk@sipk.test",
+        "panitia": "panitia.pj@sipk.test",
+        "panitia_pj": "panitia.pj@sipk.test",
+        "panitia_ketua": "panitia.ketua@sipk.test",
+        "panitia_anggota": "panitia.anggota@sipk.test",
+        "panitia_keuangan": "panitia.keuangan@sipk.test",
+        "fasilitator": "fasilitator.1@sipk.test",
+        "keuangan": "staf.keuangan@sipk.test",
+        "ppk": "ppk@sipk.test",
+        "ppspm": "ppspm@sipk.test",
+        "bendahara": "bendahara@sipk.test",
+        "pimpinan": "pimpinan.kasubbag@sipk.test",
+        "kepala_balai": "pimpinan.kepalabalai@sipk.test",
+        "plh": "plh.pimpinan@sipk.test",
+        "peserta": "peserta@sipk.test",
+        "peserta_kosong": "peserta.baru@sipk.test"
+    }
+}
