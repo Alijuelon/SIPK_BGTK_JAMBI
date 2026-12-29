@@ -19,8 +19,7 @@ it('fills all four finance menus and leaves the budget ready to validate', funct
     $url = "/panitia/kegiatan/{$activity->id}";
 
     $this->actingAs($team['keuangan'])->post("/kegiatan/{$activity->id}/validasi-anggaran")->assertSessionHasErrors('budget');
-    $this->actingAs($team['keuangan'])->from($url)->post("/panitia/kegiatan/{$activity->id}/data-dummy")
-        ->assertSessionHasNoErrors()->assertRedirect($url);
+    fillPanitiaMenus($activity, $team['keuangan'], 'keuangan');
 
     $this->get("{$url}?menu=rab")->assertInertia(fn (Assert $page) => $page
         ->where('canFillDummy', true)
@@ -50,8 +49,55 @@ it('fills all four finance menus and leaves the budget ready to validate', funct
     expect(DB::table('nominative_lists')->value('status'))->toBe('paid');
 
     // Setelah dibayar, data dummy tidak boleh mengubah kegiatan lagi.
-    $this->post("/panitia/kegiatan/{$activity->id}/data-dummy")->assertSessionHasErrors('dummy');
+    $this->post("/panitia/kegiatan/{$activity->id}/data-dummy", ['menu' => 'rab'])->assertSessionHasErrors('dummy');
 });
+
+it('fills one finance menu at a time and asks for the previous menu first', function () {
+    [$activity, $team] = dummyFinanceActivity();
+    $url = "/panitia/kegiatan/{$activity->id}/data-dummy";
+    $fill = fn (string $menu) => $this->actingAs($team['keuangan'])->post($url, ['menu' => $menu]);
+    $rows = fn () => collect(['budget_lines', 'attendance_records', 'financial_profiles', 'financial_claims', 'nominative_lists'])
+        ->mapWithKeys(fn ($table) => [$table => DB::table($table)->count()])->all();
+
+    // Tanpa menu, menu asing, atau melompati urutan: tidak ada yang tersimpan.
+    $this->actingAs($team['keuangan'])->post($url)->assertSessionHasErrors('menu');
+    $fill('peserta')->assertSessionHasErrors('menu');
+    foreach (['verifikasi-spj' => 'Validasi RAB', 'nominatif' => 'Verifikasi SPJ', 'pencairan' => 'Nominatif & Kuitansi'] as $menu => $previous) {
+        $fill($menu)->assertSessionHasErrors('dummy');
+        expect(session('errors')->first('dummy'))->toContain($previous);
+    }
+    expect(array_sum($rows()))->toBe(0)->and(DB::table('applications')->count())->toBe(0);
+
+    $fill('rab')->assertSessionHasNoErrors();
+    expect($rows())->toBe(['budget_lines' => 4, 'attendance_records' => 0, 'financial_profiles' => 0, 'financial_claims' => 0, 'nominative_lists' => 0])
+        ->and(DB::table('application_documents')->count())->toBe(0)
+        ->and(DB::table('activity_documents')->where('category', 'spj')->exists())->toBeFalse();
+    $fill('nominatif')->assertSessionHasErrors('dummy');
+
+    $fill('verifikasi-spj')->assertSessionHasNoErrors();
+    expect($rows())->toBe(['budget_lines' => 4, 'attendance_records' => 12, 'financial_profiles' => 5, 'financial_claims' => 3, 'nominative_lists' => 0]);
+
+    $fill('nominatif')->assertSessionHasNoErrors();
+    $list = DB::table('nominative_lists')->first();
+    expect($list->status)->toBe('draft')->and($list->payment_reference)->toBeNull();
+
+    // Pencairan menunggu verifikasi nominatif oleh Keuangan.
+    $fill('pencairan')->assertSessionHasErrors('dummy');
+    $this->patch("/kegiatan/{$activity->id}/keuangan/nominatif/{$list->id}", ['status' => 'verified'])->assertRedirect();
+    $fill('pencairan')->assertSessionHasNoErrors();
+    expect(DB::table('nominative_lists')->value('payment_reference'))->toBe("SP2D-DUMMY-{$activity->id}")
+        ->and(DB::table('tte_documents')->count())->toBe(0);
+});
+
+it('leaves the other finance menus empty when ketua or pj fills their own menus', function (string $position) {
+    [$activity, $team] = dummyFinanceActivity();
+    fillPanitiaMenus($activity, $team[$position], $position);
+
+    expect(DB::table('activity_rab_items')->count())->toBe(4)
+        ->and(DB::table('financial_claims')->count() + DB::table('financial_profiles')->count() + DB::table('nominative_lists')->count())->toBe(0);
+    fillPanitiaMenus($activity, $team['keuangan'], 'keuangan');
+    expect(DB::table('nominative_lists')->value('status'))->toBe('verified');
+})->with(['ketua', 'pj']);
 
 it('keeps existing data and adds nothing on the second click', function () {
     [$activity, $team] = dummyFinanceActivity();
@@ -62,9 +108,9 @@ it('keeps existing data and adds nothing on the second click', function () {
     $counts = fn () => collect(['tariff_rates', 'activity_documents', 'class_sessions', 'applications', 'application_documents', 'attendance_records', 'session_attendees', 'financial_profiles', 'activity_rab_items', 'budget_lines', 'budget_commitments', 'selection_proposals', 'financial_claims', 'nominative_lists', 'nominative_items'])
         ->mapWithKeys(fn ($table) => [$table => DB::table($table)->count()])->all();
 
-    $this->actingAs($team['keuangan'])->post("/panitia/kegiatan/{$activity->id}/data-dummy")->assertRedirect()->assertSessionHasNoErrors();
+    fillPanitiaMenus($activity, $team['keuangan'], 'keuangan');
     $first = $counts();
-    $this->post("/panitia/kegiatan/{$activity->id}/data-dummy")->assertRedirect()->assertSessionHasNoErrors();
+    fillPanitiaMenus($activity, $team['keuangan'], 'keuangan');
 
     expect($counts())->toBe($first)
         ->and(FinancialProfile::where('user_id', $participant->id)->value('bank_name'))->toBe('Bank Asli')
@@ -93,7 +139,7 @@ it('is limited to assigned committee members and to local environments', functio
 it('gives anggota applicants to verify, attendance to validate and field records', function () {
     [$activity, $team] = dummyFinanceActivity();
     $url = "/panitia/kegiatan/{$activity->id}";
-    $this->actingAs($team['anggota'])->post("{$url}/data-dummy")->assertRedirect()->assertSessionHasNoErrors();
+    fillPanitiaMenus($activity, $team['anggota'], 'anggota');
 
     $this->get($url)->assertInertia(fn (Assert $page) => $page
         ->where('section.tasks.0.count', 3)->where('section.tasks.2.count', 4));
@@ -112,7 +158,7 @@ it('gives anggota applicants to verify, attendance to validate and field records
 it('gives ketua verified applicants to select and complete scores to decide', function () {
     [$activity, $team] = dummyFinanceActivity();
     $url = "/panitia/kegiatan/{$activity->id}";
-    $this->actingAs($team['ketua'])->post("{$url}/data-dummy")->assertRedirect()->assertSessionHasNoErrors();
+    fillPanitiaMenus($activity, $team['ketua'], 'ketua');
 
     $this->get("{$url}?menu=pengaturan")->assertInertia(fn (Assert $page) => $page
         ->has('section.rabItems', 4)->where('section.documents', fn ($rows) => collect($rows)->firstWhere('category', 'kak')['review_status'] === 'pending'));
@@ -128,7 +174,7 @@ it('gives ketua verified applicants to select and complete scores to decide', fu
 it('gives pj everything that waits for approval', function () {
     [$activity, $team] = dummyFinanceActivity();
     $url = "/panitia/kegiatan/{$activity->id}";
-    $this->actingAs($team['pj'])->post("{$url}/data-dummy")->assertRedirect()->assertSessionHasNoErrors();
+    fillPanitiaMenus($activity, $team['pj'], 'pj');
 
     $this->get("{$url}?menu=monitoring")->assertInertia(fn (Assert $page) => $page
         ->where('section.participants.accepted', 4)->where('section.surveys.0.responses', 4));
@@ -140,20 +186,22 @@ it('gives pj everything that waits for approval', function () {
     $this->post("/kegiatan/{$activity->id}/kelulusan/finalisasi")->assertSessionHasNoErrors()->assertRedirect();
     expect($activity->fresh()->final_report_status)->toBe('internally_approved')
         ->and($activity->fresh()->graduation_finalized_at)->not->toBeNull();
-    $this->post("{$url}/data-dummy")->assertSessionHasErrors('dummy');
+    $this->post("{$url}/data-dummy", ['menu' => 'monitoring'])->assertSessionHasErrors('dummy');
 });
 
 it('lets every position fill the same activity without duplicating or overwriting', function () {
     [$activity, $team] = dummyFinanceActivity();
-    foreach (['keuangan', 'anggota', 'ketua', 'pj'] as $position) {
-        $this->actingAs($team[$position])->post("/panitia/kegiatan/{$activity->id}/data-dummy")->assertRedirect()->assertSessionHasNoErrors();
+    fillPanitiaMenus($activity, $team['keuangan'], 'keuangan');
+    foreach (['anggota', 'ketua', 'pj'] as $position) {
+        fillPanitiaMenus($activity, $team[$position], $position);
     }
     $tables = ['users', 'applications', 'application_documents', 'activity_documents', 'activity_minutes', 'activity_logistics', 'class_sessions', 'attendance_records', 'assessments', 'evaluations_and_tasks', 'survey_responses', 'graduation_results', 'tte_documents', 'budget_lines', 'nominative_items'];
     $counts = fn () => collect($tables)->mapWithKeys(fn ($table) => [$table => DB::table($table)->count()])->all();
     $before = $counts();
 
-    foreach ($team as $user) {
-        $this->actingAs($user)->post("/panitia/kegiatan/{$activity->id}/data-dummy")->assertRedirect()->assertSessionHasNoErrors();
+    fillPanitiaMenus($activity, $team['keuangan'], 'keuangan');
+    foreach (['pj', 'ketua', 'anggota'] as $position) {
+        fillPanitiaMenus($activity, $team[$position], $position);
     }
     expect($counts())->toBe($before)
         ->and(DB::table('activity_documents')->where('category', 'kak')->value('review_status'))->toBe('approved');
@@ -172,14 +220,14 @@ it('shows rejected actions as a popup instead of an error page for in-app reques
 it('recalculates the dummy nominative and transfer proof when anggota adds the pending session later', function () {
     [$activity, $team] = dummyFinanceActivity();
     $url = "/panitia/kegiatan/{$activity->id}/data-dummy";
-    $this->actingAs($team['keuangan'])->post($url)->assertRedirect()->assertSessionHasNoErrors();
+    fillPanitiaMenus($activity, $team['keuangan'], 'keuangan');
 
     // Keadaan data yang diisi sebelum sesi tertunda tersedia.
     $session = DB::table('class_sessions')->where('title', 'Sesi Dummy Validasi Presensi')->value('id');
     DB::table('class_sessions')->where('id', $session)->delete();
     $before = DB::table('nominative_lists')->first();
 
-    $this->actingAs($team['anggota'])->post($url)->assertRedirect()->assertSessionHasNoErrors();
+    fillPanitiaMenus($activity, $team['anggota'], 'anggota');
     $jp = (float) DB::table('class_sessions')->where('activity_id', $activity->id)->sum('total_jp');
     $list = DB::table('nominative_lists')->first();
     $honor = json_decode((string) DB::table('nominative_items')->where('recipient_type', 'fasilitator')->value('components'), true)[0];

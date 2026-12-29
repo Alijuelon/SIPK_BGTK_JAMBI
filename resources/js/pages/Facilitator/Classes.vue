@@ -5,6 +5,7 @@ import {
     FileCheck2,
     Layers3,
 } from '@lucide/vue';
+import DummyFillButton from '@/components/DummyFillButton.vue';
 import CardHeader from '@/components/CardHeader.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import PageHeader from '@/components/PageHeader.vue';
@@ -29,6 +30,7 @@ const classHref = (card: FacilitatorCard) =>
             description="Kelas dan kegiatan yang Anda ampu beserta fitur akademiknya."
             :icon="Layers3"
         >
+            <DummyFillButton scope="fasilitator" menu="kelas" label="Kelas" />
             <Link href="/fasilitator/riwayat?dari=kelas" :class="buttonVariants({ variant: 'secondary', size: 'sm' })">
                 <FileCheck2 class="size-4" stroke-width="1.75" aria-hidden="true" />
                 Riwayat Mengajar

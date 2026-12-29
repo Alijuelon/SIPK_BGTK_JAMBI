@@ -2,6 +2,7 @@
 import { Head } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import { CalendarRange, Download, Eye, FileText, WalletCards } from '@lucide/vue';
+import DummyFillButton from '@/components/DummyFillButton.vue';
 import CardHeader from '@/components/CardHeader.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import PageHeader from '@/components/PageHeader.vue';
@@ -54,7 +55,9 @@ const openPreview = (src: string, title = 'Pratinjau Surat') => {
             title="Surat & SPD Saya"
             description="Surat resmi ber-TTE dan Surat Perjalanan Dinas (SPD) yang dapat Anda unduh."
             :icon="FileText"
-        />
+        >
+            <DummyFillButton scope="peserta" menu="surat" label="Surat & SPD" />
+        </PageHeader>
 
         <Panel>
             <div class="card-surface">
@@ -79,7 +82,7 @@ const openPreview = (src: string, title = 'Pratinjau Surat') => {
                         <div class="min-w-0">
                             <p class="flex items-center gap-1.5 font-semibold text-ink">
                                 <FileText class="size-4 shrink-0 text-ink-muted" stroke-width="1.75" aria-hidden="true" />
-                                {{ formatStatusLabel(d.doc_type) }} · {{ d.document_number }}
+                                <span class="min-w-0 wrap-anywhere">{{ formatStatusLabel(d.doc_type) }} · {{ d.document_number }}</span>
                             </p>
                             <div class="mt-1 flex flex-wrap items-center gap-2 text-small text-ink-muted">
                                 <span>{{ d.activity_title }}</span>

@@ -7,6 +7,7 @@ import Drawer from '@/components/Drawer.vue';
 import Panel from '@/components/Panel.vue';
 import PublicLogo from '@/components/PublicLogo.vue';
 import { Button } from '@/components/ui/button';
+import { Toaster } from '@/components/ui/sonner';
 import { useRoleNav } from '@/composables/useRoleNav';
 import { home, login, register } from '@/routes';
 
@@ -159,5 +160,6 @@ const isActive = (href: string, exact?: boolean) =>
                 </template>
             </div>
         </Drawer>
+        <Toaster />
     </div>
 </template>

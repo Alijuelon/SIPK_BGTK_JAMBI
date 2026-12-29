@@ -19,6 +19,7 @@ import {
     Undo2,
     Users,
 } from '@lucide/vue';
+import DummyFillButton from '@/components/DummyFillButton.vue';
 import AlertError from '@/components/AlertError.vue';
 import CardHeader from '@/components/CardHeader.vue';
 import EmptyState from '@/components/EmptyState.vue';
@@ -320,7 +321,9 @@ const endorseSpj = (id: number) =>
             title="Persetujuan"
             :icon="ClipboardCheck"
             description="Antrean usulan kegiatan, penetapan peserta, verifikasi berkas, pengesahan laporan akhir/SPJ, dan TTE."
-        />
+        >
+            <DummyFillButton scope="pimpinan" menu="persetujuan" label="Persetujuan" />
+        </PageHeader>
 
         <Panel :id="sectionToHash[active]">
             <div class="card-surface space-y-4">

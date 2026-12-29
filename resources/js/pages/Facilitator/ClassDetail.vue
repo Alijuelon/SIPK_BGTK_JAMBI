@@ -14,6 +14,7 @@ import {
     Target,
     Users,
 } from '@lucide/vue';
+import DummyFillButton from '@/components/DummyFillButton.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import PdfPreviewModal from '@/components/PdfPreviewModal.vue';
 import StatusPill from '@/components/StatusPill.vue';
@@ -108,6 +109,7 @@ const sectionComponents: Partial<Record<MenuKey, Component>> = {
     rtl: Rtl,
 };
 
+const activeMenu = computed(() => menuItems.value.find((item) => item.key === props.menu));
 const activeSection = computed(() => sectionComponents[props.menu]);
 const materiSessionId = computed(() => Number(props.section?.session?.id ?? 0));
 
@@ -143,6 +145,13 @@ const pdfHref = computed(() => `${baseHref.value}/ringkasan-pdf`);
             :icon="Layers3"
             :back-href="backHref"
         >
+            <DummyFillButton
+                v-if="!read_only && class_info && activeMenu"
+                scope="kelas"
+                :menu="menu"
+                :label="activeMenu.label"
+                :url="`${baseHref}/data-dummy`"
+            />
             <StatusPill v-if="activity.status" :status="activity.status" />
             <TagChip v-if="read_only" tone="slate">Riwayat</TagChip>
             <StatusPill v-if="recap_submitted_at" label="Rekap diajukan" tone="green" />

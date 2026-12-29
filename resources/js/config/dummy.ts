@@ -1,0 +1,38 @@
+/**
+ * Isi tombol data dummy per menu (hanya tampil di lingkungan lokal).
+ * Kunci: `<peran atau posisi>.<menu>`; menu tanpa entri tidak diberi tombol.
+ */
+export const dummyMenus: Record<string, string> = {
+    'pj.persetujuan-awal': 'KAK, TOR, dan RAB yang menunggu persetujuan Anda akan diisi, beserta jadwal dan peserta sebagai dasar hitungannya.',
+    'pj.monitoring': 'Kelas, presensi, nilai, survei, dan dokumentasi akan diisi untuk dipantau.',
+    'pj.pengesahan': 'Keputusan kelulusan, laporan akhir yang menunggu persetujuan, dan surat akan diisi.',
+    'ketua.pengaturan': 'KAK, TOR, RAB, dan draf surat resmi akan diisi, beserta jadwal dan peserta.',
+    'ketua.peserta': 'Pendaftar yang berkasnya sudah valid akan ditambahkan untuk Anda tetapkan.',
+    'ketua.monitoring-kelas': 'Kelas, presensi, nilai, survei, dan dokumentasi akan diisi untuk dipantau.',
+    'ketua.pengesahan': 'Draf laporan akhir akan disusun. Kelulusan tetap Anda putuskan sendiri.',
+    'anggota.info': 'Nomor surat tugas Anda dan jadwal sesi akan diisi.',
+    'anggota.peserta': 'Pendaftar baru dengan berkas yang menunggu verifikasi akan ditambahkan.',
+    'anggota.operasional-kelas': 'Kelas, materi, presensi yang menunggu validasi, dokumentasi, dan logistik akan diisi.',
+    'anggota.nilai': 'Nilai tes, tugas, dan survei peserta akan diisi.',
+    'keuangan.rab': 'Tarif, RAB, pagu, KAK/TOR/RAB, dan komitmen akan diisi, beserta jadwal dan peserta sebagai dasar hitungannya.',
+    'keuangan.verifikasi-spj': 'Rekening penerima, berkas peserta, presensi, klaim transport, dan dokumen SPJ akan diisi.',
+    'keuangan.nominatif': 'Daftar nominatif akan dihitung dari menu sebelumnya dan dibiarkan menunggu verifikasi Anda.',
+    'keuangan.pencairan': 'Referensi dan bukti transfer akan diisi.',
+    'peserta.program': 'Dua program contoh yang membuka pendaftaran akan ditambahkan.',
+    'peserta.kegiatan-saya': 'Anda akan didaftarkan ke kegiatan contoh yang sedang berjalan, lengkap dengan jadwal, materi, tes, dan tugas.',
+    'peserta.surat': 'Surat pemanggilan bertanda tangan contoh dan SPD Anda akan dibuat dari kegiatan contoh.',
+    'peserta.sertifikat': 'Satu kegiatan contoh yang sudah selesai akan dibuat beserta nilai dan sertifikat Anda.',
+    'fasilitator.kelas': 'Anda akan ditugaskan ke kelas contoh yang sedang berjalan beserta pesertanya.',
+    'fasilitator.riwayat': 'Satu kelas contoh yang sudah selesai akan ditambahkan beserta nilai dan surat tugas Anda.',
+    'fasilitator.pembayaran': 'Biodata, rekening, dan NPWP contoh akan diisi pada bagian yang masih kosong.',
+    'kelas.kelas': 'Peserta kelas, jadwal, dan presensi akan diisi.',
+    'kelas.materi': 'Dua materi contoh akan ditambahkan.',
+    'kelas.bank-soal': 'Pre-test, post-test, dan survei contoh akan ditambahkan.',
+    'kelas.tugas': 'Satu tugas contoh akan ditambahkan.',
+    'kelas.penilaian': 'Jawaban post-test dan tugas peserta yang menunggu dinilai akan ditambahkan.',
+    'kelas.rekap-nilai': 'Jawaban yang belum dinilai dan nilai yang masih kosong akan diberi nilai contoh.',
+    'kelas.rtl': 'Laporan RTL peserta yang menunggu dinilai akan ditambahkan.',
+    'admin_bgtk.kegiatan': 'Satu kegiatan draf baru dengan tim panitia lengkap akan ditambahkan. Setiap klik membuat kegiatan baru.',
+    'admin_bgtk.persuratan': 'Draf surat akan dibuat untuk kegiatan contoh terbaru yang belum memiliki surat.',
+    'pimpinan.persetujuan': 'Satu usulan kegiatan dengan KAK, RAB, dan pagu tervalidasi akan menunggu persetujuan Anda.',
+};

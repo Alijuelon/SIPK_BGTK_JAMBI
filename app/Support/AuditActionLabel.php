@@ -77,6 +77,8 @@ class AuditActionLabel
         'graduation.bulk_decided' => 'Menetapkan kelulusan secara massal',
         'graduation.finalized' => 'Memfinalisasi hasil kelulusan',
         'graduation.reopened' => 'Membuka kembali hasil kelulusan',
+        'panitia.dummy_filled' => 'Mengisi data dummy menu panitia',
+        'dummy.filled' => 'Mengisi data dummy',
         'graduation.forwarded_to_finance' => 'Meneruskan hasil kelulusan ke bagian keuangan',
         'graduation.exported' => 'Mengekspor hasil kelulusan',
         'learning_material.uploaded' => 'Mengunggah materi pembelajaran',

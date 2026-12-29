@@ -2,6 +2,7 @@
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import { CalendarClock, Download, Eye, FileCheck2, FileText, History, Layers3 } from '@lucide/vue';
+import DummyFillButton from '@/components/DummyFillButton.vue';
 import CardHeader from '@/components/CardHeader.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import Modal from '@/components/Modal.vue';
@@ -58,6 +59,7 @@ const letterTitle = (letter: FacilitatorLetter | null): string =>
             :icon="History"
             :back-href="backHref ?? undefined"
         >
+            <DummyFillButton scope="fasilitator" menu="riwayat" label="Riwayat" />
             <Link href="/fasilitator/kelas" :class="buttonVariants({ variant: 'secondary', size: 'sm' })">
                 <Layers3 class="size-4" stroke-width="1.75" aria-hidden="true" />
                 Kelas & Kegiatan

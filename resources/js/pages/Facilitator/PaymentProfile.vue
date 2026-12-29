@@ -2,6 +2,7 @@
 import { Head, router, usePage } from '@inertiajs/vue3';
 import { Building2, CalendarDays, IdCard, Landmark, Mail, MapPin, Pencil, UserRound, WalletCards } from '@lucide/vue';
 import { computed, ref } from 'vue';
+import DummyFillButton from '@/components/DummyFillButton.vue';
 import CardHeader from '@/components/CardHeader.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import FormField from '@/components/FormField.vue';
@@ -131,6 +132,7 @@ const save = () => {
             description="Lengkapi biodata Anda beserta rekening dan NPWP agar Keuangan dapat memproses honorarium dan pajak."
             :icon="WalletCards"
         >
+            <DummyFillButton scope="fasilitator" menu="pembayaran" label="Biodata" />
             <Button type="button" size="sm" @click="openForm">
                 <Pencil class="size-4" stroke-width="1.75" aria-hidden="true" />
                 {{ props.profile ? 'Ubah Data' : 'Lengkapi Data' }}

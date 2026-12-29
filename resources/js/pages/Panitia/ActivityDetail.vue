@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, Link, router } from '@inertiajs/vue3';
+import { Head, Link } from '@inertiajs/vue3';
 import {
     ArrowLeft,
     BadgeCheck,
@@ -7,7 +7,6 @@ import {
     ChartColumn,
     ClipboardCheck,
     FileSpreadsheet,
-    FlaskConical,
     GraduationCap,
     Info,
     Layers3,
@@ -17,11 +16,10 @@ import {
 } from '@lucide/vue';
 import type { Component } from 'vue';
 import { computed, nextTick, ref, watch } from 'vue';
+import DummyFillButton from '@/components/DummyFillButton.vue';
 import Panel from '@/components/Panel.vue';
 import StatusPill from '@/components/StatusPill.vue';
 import TagChip, { type TagTone } from '@/components/TagChip.vue';
-import { Button } from '@/components/ui/button';
-import { alertAction, confirmAction } from '@/lib/confirm';
 import { formatDate } from '@/lib/date';
 import AttendanceRecap from '../Attendance/Recap.vue';
 import FinanceIndex from '../Finance/Index.vue';
@@ -133,32 +131,6 @@ const activeMenu = computed(() =>
 );
 const menuHref = (menu: string, section?: string) =>
     `/panitia/kegiatan/${props.activity.id}?menu=${menu}${section ? `&bagian=${section}` : ''}`;
-const dummyBusy = ref(false);
-const fillDummy = async () => {
-    const ok = await confirmAction({
-        title: `Isi data dummy ${props.positionLabel}?`,
-        description:
-            'Bagian yang masih kosong di semua menu peran Anda akan diisi data contoh. Data yang sudah ada tidak ditimpa.',
-        confirmLabel: 'Isi data',
-    });
-
-    if (!ok) return;
-
-    dummyBusy.value = true;
-    router.post(
-        `/panitia/kegiatan/${props.activity.id}/data-dummy`,
-        {},
-        {
-            preserveScroll: true,
-            onError: (errors) =>
-                void alertAction(
-                    Object.values(errors).join('\n'),
-                    'Data dummy belum dapat diisi',
-                ),
-            onFinish: () => (dummyBusy.value = false),
-        },
-    );
-};
 const tabsRoot = ref<HTMLElement | null>(null);
 
 // Di layar sempit, baris tab dapat digeser: pastikan tab aktif selalu terlihat.
@@ -208,17 +180,13 @@ const description = computed(() =>
                     <p class="truncate text-small text-ink-secondary">{{ description }}</p>
                 </div>
                 <div class="flex flex-wrap items-center gap-2 sm:ml-auto">
-                    <Button
-                        v-if="canFillDummy"
-                        type="button"
-                        size="sm"
-                        variant="secondary"
-                        :disabled="dummyBusy"
-                        @click="fillDummy"
-                    >
-                        <FlaskConical class="size-3.5" stroke-width="1.75" aria-hidden="true" />
-                        {{ dummyBusy ? 'Mengisi data...' : 'Isi Data Dummy' }}
-                    </Button>
+                    <DummyFillButton
+                        v-if="canFillDummy && activeMenu"
+                        :scope="position"
+                        :menu="menu"
+                        :label="activeMenu.label"
+                        :url="`/panitia/kegiatan/${activity.id}/data-dummy`"
+                    />
                     <TagChip :tone="roleTone[position] ?? 'slate'">
                         Peran Anda: {{ positionLabel }}
                     </TagChip>

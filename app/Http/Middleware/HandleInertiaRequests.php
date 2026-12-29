@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\FinanceDummyDataService;
 use App\Support\CommitteeAccess;
 use App\Support\InAppNotifications;
 use App\Support\PanitiaPosition;
@@ -61,6 +62,7 @@ class HandleInertiaRequests extends Middleware
             ] : ['unread_count' => 0, 'items' => []],
             'sidebarOpen' => $request->cookie('sidebar_state', 'true') === 'true',
             'panitiaContext' => fn () => $request->attributes->get('panitiaContext'),
+            'dummyEnabled' => FinanceDummyDataService::available(),
             'flash' => [
                 'status' => $request->session()->get('status'),
                 'generated_password' => $request->session()->get('generated_password'),

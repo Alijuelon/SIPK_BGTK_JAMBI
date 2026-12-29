@@ -22,7 +22,10 @@ beforeEach(fn () => Storage::fake('private'));
 function filledActivity(): array
 {
     [$activity, $team] = dummyFinanceActivity(['starts_at' => '2027-01-19', 'ends_at' => '2027-01-23', 'location' => 'Aula Uji', 'region' => 'Aceh', 'fiscal_year' => 2027]);
-    test()->actingAs($team['keuangan'])->post("/panitia/kegiatan/{$activity->id}/data-dummy")->assertRedirect()->assertSessionHasNoErrors();
+    fillPanitiaMenus($activity, $team['keuangan'], 'keuangan');
+    // Surat resmi berada di menu Ketua.
+    fillPanitiaMenus($activity, $team['ketua'], 'ketua');
+    test()->actingAs($team['keuangan']);
 
     return [$activity->fresh(), $team];
 }
@@ -135,14 +138,14 @@ it('hands work from one role to the next without losing data', function () {
     $url = "/panitia/kegiatan/{$activity->id}";
 
     // Anggota memvalidasi pendaftar, Ketua melihatnya siap ditetapkan.
-    $this->actingAs($team['anggota'])->post("{$url}/data-dummy")->assertRedirect()->assertSessionHasNoErrors();
+    fillPanitiaMenus($activity, $team['anggota'], 'anggota');
     $applicant = Application::where('activity_id', $activity->id)->where('status', 'submitted')->firstOrFail();
     $this->post("/panitia/pendaftaran/{$applicant->id}/review", ['status' => 'valid'])->assertRedirect()->assertSessionHasNoErrors();
     $this->actingAs($team['ketua'])->post("/panitia/pendaftaran/{$applicant->id}/seleksi", ['status' => 'selected'])->assertRedirect()->assertSessionHasNoErrors();
     expect($applicant->fresh()->status)->toBe('selected');
 
     // KAK dari Ketua disetujui PJ, lalu Keuangan dapat memvalidasi pagu.
-    $this->actingAs($team['ketua'])->post("{$url}/data-dummy")->assertRedirect()->assertSessionHasNoErrors();
+    fillPanitiaMenus($activity, $team['ketua'], 'ketua');
     $this->actingAs($team['keuangan'])->post("/kegiatan/{$activity->id}/validasi-anggaran")->assertSessionHasErrors('budget');
     $kak = DB::table('activity_documents')->where('activity_id', $activity->id)->where('category', 'kak')->value('id');
     $this->actingAs($team['pj'])->post("/kegiatan/{$activity->id}/dokumen/{$kak}/tinjauan", ['review_status' => 'approved'])->assertRedirect()->assertSessionHasNoErrors();
@@ -150,6 +153,7 @@ it('hands work from one role to the next without losing data', function () {
     expect($activity->fresh()->budget_validated_at)->not->toBeNull();
 
     // Peserta yang ditetapkan Ketua ikut terhitung di nominatif Keuangan.
+    fillPanitiaMenus($activity, $team['keuangan'], 'keuangan');
     expect(DB::table('nominative_items')->where('application_id', $applicant->id)->exists())->toBeTrue();
 });
 

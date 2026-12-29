@@ -20,6 +20,7 @@ import {
     UsersRound,
 } from '@lucide/vue';
 import type { TagTone } from '@/components/TagChip.vue';
+import DummyFillButton from '@/components/DummyFillButton.vue';
 import CardHeader from '@/components/CardHeader.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import FormField from '@/components/FormField.vue';
@@ -250,6 +251,7 @@ const formatScheduleDate = (value: string): string =>
             :icon="CalendarDays"
             description="Kelola kegiatan, sasaran, syarat, panitia, lalu ajukan ke Kasubbag untuk disetujui."
         >
+            <DummyFillButton scope="admin_bgtk" menu="kegiatan" label="Kegiatan" />
             <Link
                 href="/admin-bgtk/activities/create"
                 class="text-body inline-flex min-h-11 items-center gap-1.5 rounded-pill bg-primary px-5 font-semibold text-primary-foreground shadow-item transition hover:bg-primary/90"

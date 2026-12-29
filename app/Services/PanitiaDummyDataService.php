@@ -4,10 +4,12 @@ namespace App\Services;
 
 use App\Http\Controllers\FinanceController;
 use App\Models\Activity;
+use App\Models\ActivityClass;
 use App\Models\Application;
 use App\Models\ClassSession;
 use App\Models\EvaluationTask;
 use App\Models\GraduationResult;
+use App\Models\LearningMaterial;
 use App\Models\User;
 use App\Support\ParticipantStatus;
 use Illuminate\Http\Request;
@@ -15,6 +17,8 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
 
 /**
  * Data contoh per posisi panitia untuk lingkungan pengembangan. Setiap posisi
@@ -24,6 +28,17 @@ use Illuminate\Support\Str;
 class PanitiaDummyDataService
 {
     private const NOTE = FinanceDummyDataService::NOTE;
+
+    /** Menu kelas fasilitator yang datanya dapat diisi. */
+    public const CLASS_MENUS = [
+        'kelas' => 'Kelas & Sesi',
+        'materi' => 'Materi',
+        'bank-soal' => 'Bank Soal',
+        'tugas' => 'Tugas & LK',
+        'penilaian' => 'Penilaian',
+        'rekap-nilai' => 'Rekap Nilai',
+        'rtl' => 'RTL',
+    ];
 
     private const QUEUE_SIZE = 3;
 
@@ -46,52 +61,262 @@ class PanitiaDummyDataService
             && $activity->graduation_finalized_at === null;
     }
 
-    public function fill(Request $request, Activity $activity, User $actor, string $position): void
+    /**
+     * Isi satu menu ruang kerja panitia. Menu yang bergantung pada menu lain
+     * meminta menu itu diisi dulu, bukan mengisinya diam-diam.
+     */
+    public function fillMenu(Request $request, Activity $activity, User $actor, string $position, string $menu): void
     {
-        if ($position === 'anggota') {
-            [$sessions, $participants] = $this->finance->prepareLearning($activity, $actor);
-            $this->fillApplicants($activity, ParticipantStatus::SUBMITTED);
-            if ($this->fillPendingAttendance($activity, $sessions, $participants)) {
-                $this->refreshNominative($request, $activity, $actor);
-            }
-        } else {
-            $this->fillFinance($request, $activity, $actor, $position === 'keuangan');
+        match ("{$position}.{$menu}") {
+            'pj.persetujuan-awal' => $this->fillPlanning($activity, $actor),
+            'pj.monitoring', 'ketua.monitoring-kelas' => $this->fillExecution($activity, $actor),
+            'pj.pengesahan' => $this->fillEndorsement($activity),
+            'ketua.pengaturan' => $this->fillPlanning($activity, $actor, true),
+            'ketua.peserta' => $this->fillApplicants($activity, ParticipantStatus::VALID),
+            'ketua.pengesahan' => $this->fillReportDraft($activity),
+            'anggota.info' => $this->fillAssignment($activity, $actor),
+            'anggota.peserta' => $this->fillApplicants($activity, ParticipantStatus::SUBMITTED),
+            'anggota.operasional-kelas' => $this->fillClassOperations($request, $activity, $actor),
+            'anggota.nilai' => $this->fillGrades($activity, $actor),
+            'keuangan.rab' => $this->finance->fillPlanning($activity, $actor),
+            'keuangan.verifikasi-spj' => $this->finance->fillVerification($activity, $actor),
+            'keuangan.nominatif' => $this->fillNominative($request, $activity),
+            'keuangan.pencairan' => $this->finance->fillDisbursement($activity),
+            default => throw new InvalidArgumentException("Menu dummy tidak dikenal: {$position}.{$menu}"),
+        };
+    }
+
+    /** Isi satu menu pada halaman kelas fasilitator. */
+    public function fillClassMenu(Activity $activity, ActivityClass $class, User $actor, string $menu): void
+    {
+        $members = array_values(DB::table('activity_class_members')->where('activity_class_id', $class->id)->pluck('user_id')
+            ->map(fn ($id) => (string) $id)->all());
+        if (in_array($menu, ['penilaian', 'rekap-nilai', 'rtl'], true) && $members === []) {
+            throw ValidationException::withMessages(['dummy' => 'Kelas ini belum memiliki peserta. Isi menu Kelas & Sesi terlebih dahulu.']);
         }
 
-        if ($position !== 'anggota') {
+        match ($menu) {
+            'kelas' => $this->finance->prepareLearning($activity, $this->attendanceValidator($activity, $actor)),
+            'materi' => $this->fillMaterials($activity, (string) $actor->id, (int) $class->id),
+            'bank-soal' => $this->fillQuestionBank($activity, $actor),
+            'tugas' => $this->fillTaskDefinition($activity, $actor),
+            'penilaian' => $this->fillSubmissions($activity, $members),
+            'rekap-nilai' => $this->fillClassScores($activity, $actor, $members),
+            'rtl' => $this->fillRtlReports($activity, $class, $members),
+            default => throw new InvalidArgumentException("Menu kelas tidak dikenal: {$menu}"),
+        };
+    }
+
+    /** Rencana, KAK, dan RAB saja; menu Keuangan lain diisi oleh Keuangan. */
+    private function fillPlanning(Activity $activity, User $actor, bool $withLetters = false): void
+    {
+        if (FinanceDummyDataService::fillable($activity)) {
+            $this->finance->fillPlanning($activity, $actor, false);
+        }
+        if ($withLetters) {
             $this->fillLetters($activity);
-        }
-        if ($position === 'keuangan') {
-            return;
-        }
-
-        $this->fillScores($activity, $actor);
-        $this->fillFieldRecords($activity, $actor);
-
-        if ($position === 'ketua') {
-            $this->fillApplicants($activity, ParticipantStatus::VALID);
-        }
-        if ($position === 'pj') {
-            $this->fillDecisions($activity);
-            $this->fillFinalReport($activity);
         }
     }
 
-    private function fillFinance(Request $request, Activity $activity, User $actor, bool $planningApproved): void
+    /** Kelas, presensi, nilai, survei, dan dokumentasi untuk dipantau. */
+    private function fillExecution(Activity $activity, User $actor): void
     {
-        if (! FinanceDummyDataService::fillable($activity)) {
-            // Nominatif sudah dibayar: keuangan dibiarkan apa adanya.
-            $this->finance->prepareLearning($activity, $actor);
+        $this->finance->prepareLearning($activity, $this->attendanceValidator($activity, $actor));
+        $this->fillScores($activity, $actor);
+        $this->fillSurvey($activity, $actor);
+        $this->fillFieldRecords($activity, $actor);
+    }
 
+    private function fillClassOperations(Request $request, Activity $activity, User $actor): void
+    {
+        [$sessions, $participants] = $this->finance->prepareLearning($activity, $actor);
+        if ($this->fillPendingAttendance($activity, $sessions, $participants)) {
+            $this->refreshNominative($request, $activity);
+        }
+        $this->fillMaterials($activity, (string) $actor->id);
+        $this->fillFieldRecords($activity, $actor);
+    }
+
+    private function fillGrades(Activity $activity, User $actor): void
+    {
+        $attended = DB::table('attendance_records')->join('class_sessions', 'class_sessions.id', '=', 'attendance_records.class_session_id')
+            ->where('class_sessions.activity_id', $activity->id)->exists();
+        if (! $attended) {
+            throw ValidationException::withMessages(['dummy' => 'Kelas dan presensi belum ada. Isi menu Operasional Kelas terlebih dahulu.']);
+        }
+
+        $this->fillScores($activity, $actor);
+        $this->fillSurvey($activity, $actor);
+    }
+
+    /** Pengesahan PJ: keputusan Ketua, laporan akhir yang diajukan, dan surat. */
+    private function fillEndorsement(Activity $activity): void
+    {
+        $this->assertScored($activity, 'Monitoring Pelaksanaan');
+        $this->fillDecisions($activity);
+        $this->fillFinalReport($activity, true);
+        $this->fillLetters($activity);
+    }
+
+    /** Laporan akhir disiapkan sebagai draf; kelulusan diputuskan sendiri oleh Ketua. */
+    private function fillReportDraft(Activity $activity): void
+    {
+        $this->assertScored($activity, 'Monitoring Kelas');
+        $this->fillFinalReport($activity, false);
+    }
+
+    private function assertScored(Activity $activity, string $previousMenu): void
+    {
+        $participants = Application::where('activity_id', $activity->id)->where('status', ParticipantStatus::ACTIVE_PARTICIPANT)->pluck('user_id');
+        if ($participants->isEmpty() || $participants->contains(fn ($userId) => $this->scores->calculate((string) $userId, (int) $activity->id) === null)) {
+            throw ValidationException::withMessages(['dummy' => "Nilai peserta belum lengkap. Isi menu {$previousMenu} terlebih dahulu."]);
+        }
+    }
+
+    /** Nomor surat tugas Anggota dan jadwal sesi yang tampil di Info & Tugas. */
+    private function fillAssignment(Activity $activity, User $actor): void
+    {
+        $this->finance->fillSessions($activity);
+        DB::table('activity_committees')->where('activity_id', $activity->id)->where('user_id', $actor->id)->whereNull('nomor_st')
+            ->update(['nomor_st' => 'ST-DUMMY/'.$activity->id, 'tgl_st' => today()->toDateString(), 'updated_at' => now()]);
+    }
+
+    /** Presensi divalidasi atas nama Anggota, sesuai kewenangannya. */
+    private function attendanceValidator(Activity $activity, User $fallback): User
+    {
+        return User::find($this->committeeId($activity, 'anggota')) ?? $fallback;
+    }
+
+    public function fillMaterials(Activity $activity, string $uploaderId, ?int $classId = null): void
+    {
+        $session = $this->finance->fillSessions($activity)->first(fn (ClassSession $row) => $classId === null || (int) $row->activity_class_id === $classId);
+        if (! $session || LearningMaterial::where('class_session_id', $session->id)
+            ->when($session->activity_class_id, fn ($q) => $q->orWhere('activity_class_id', $session->activity_class_id))->exists()) {
             return;
         }
 
-        $this->finance->prepare($activity, $actor, $planningApproved);
-        $isNew = ! DB::table('nominative_lists')->where('activity_id', $activity->id)->exists();
-        if ($isNew) {
-            app(FinanceController::class)->buildNominative($request, (int) $activity->id);
+        foreach (['materi' => 'Materi Dummy', 'bahan_tayang' => 'Bahan Tayang Dummy'] as $type => $title) {
+            $file = $this->finance->storeDocument($activity, "{$type}-{$session->id}", $title, '<p>Ringkasan materi '.e($session->title).'.</p>');
+            LearningMaterial::create([
+                'class_session_id' => $session->id,
+                'activity_class_id' => $session->activity_class_id,
+                'uploaded_by' => $uploaderId,
+                'material_type' => $type,
+                'title' => $title,
+                'description' => self::NOTE,
+                'path' => $file['path'],
+                'mime' => $file['mime'],
+                'size' => $file['size'],
+            ]);
         }
-        $this->finance->prepareDisbursement($activity, $actor, $isNew);
+    }
+
+    public function fillQuestionBank(Activity $activity, User $actor): void
+    {
+        foreach (['pre_test' => 'Pre-test', 'post_test' => 'Post-test', 'survey' => 'Survei Kepuasan'] as $type => $label) {
+            $this->assessment($activity, $type, $label, $actor);
+        }
+    }
+
+    public function fillTaskDefinition(Activity $activity, User $actor): int
+    {
+        return (int) (DB::table('task_definitions')->where('activity_id', $activity->id)->value('id')
+            ?? DB::table('task_definitions')->insertGetId([
+                'activity_id' => $activity->id,
+                'created_by' => $actor->id,
+                'title' => 'Tugas Dummy',
+                'instructions' => self::NOTE,
+                'due_at' => now()->addWeek(),
+                'status' => 'published',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]));
+    }
+
+    /**
+     * Jawaban post-test dan tugas yang menunggu dinilai.
+     *
+     * @param  list<string>  $members
+     */
+    private function fillSubmissions(Activity $activity, array $members): void
+    {
+        $postTest = DB::table('assessments')->where('activity_id', $activity->id)->where('type', 'post_test')->value('id');
+        $taskId = DB::table('task_definitions')->where('activity_id', $activity->id)->value('id');
+        if (! $postTest || ! $taskId) {
+            throw ValidationException::withMessages(['dummy' => 'Soal atau tugas belum ada. Isi menu Bank Soal dan Tugas & LK terlebih dahulu.']);
+        }
+
+        $applications = Application::with('user')->where('activity_id', $activity->id)->where('status', ParticipantStatus::ACTIVE_PARTICIPANT)->whereIn('user_id', $members)
+            ->whereNotIn('user_id', EvaluationTask::where(fn ($q) => $q->where('assessment_id', $postTest)->orWhere('task_definition_id', $taskId))->select('user_id'))
+            ->orderBy('id')->limit(self::QUEUE_SIZE)->get();
+        $questionId = DB::table('assessment_questions')->where('assessment_id', $postTest)->where('type', 'essay')->value('id');
+
+        foreach ($applications as $application) {
+            $common = [
+                'user_id' => $application->user_id,
+                'activity_id' => $activity->id,
+                'application_id' => $application->id,
+                'started_at' => now(),
+                'submitted_at' => now(),
+                'status' => 'submitted',
+            ];
+            $attempt = EvaluationTask::create($common + ['assessment_id' => $postTest, 'evaluation_type' => 'assessment']);
+            if ($questionId) {
+                DB::table('evaluation_answers')->insert(['evaluation_id' => $attempt->id, 'question_id' => $questionId, 'answer' => 'Jawaban contoh untuk dinilai.', 'created_at' => now(), 'updated_at' => now()]);
+            }
+            $task = EvaluationTask::create($common + ['task_definition_id' => $taskId, 'evaluation_type' => 'task', 'task_type' => 'task', 'title' => 'Tugas Dummy']);
+            DB::table('task_submissions')->insert(['evaluation_id' => $task->id, 'created_at' => now(), 'updated_at' => now()]
+                + $this->finance->storeDocument($activity, 'tugas-'.$task->id, 'Lembar Kerja', $this->finance->table(['Nama' => $application->user?->name, 'Jawaban' => 'Contoh hasil kerja peserta.'])));
+        }
+    }
+
+    /** @param list<string> $members */
+    private function fillClassScores(Activity $activity, User $actor, array $members): void
+    {
+        $hasWork = EvaluationTask::where('activity_id', $activity->id)->whereIn('user_id', $members)
+            ->where(fn ($q) => $q->whereNull('task_type')->orWhere('task_type', '!=', 'rtl'))->exists();
+        if (! $hasWork) {
+            throw ValidationException::withMessages(['dummy' => 'Belum ada jawaban peserta. Isi menu Penilaian terlebih dahulu.']);
+        }
+
+        $this->fillScores($activity, $actor, $members);
+    }
+
+    /** @param list<string> $members */
+    private function fillRtlReports(Activity $activity, ActivityClass $class, array $members): void
+    {
+        if (EvaluationTask::where('activity_id', $activity->id)->where('task_type', 'rtl')->whereIn('user_id', $members)->exists()) {
+            return;
+        }
+
+        Application::where('activity_id', $activity->id)->whereIn('user_id', $members)->orderBy('id')->limit(self::QUEUE_SIZE)->get()
+            ->each(fn (Application $application) => EvaluationTask::create([
+                'user_id' => $application->user_id,
+                'activity_id' => $activity->id,
+                'application_id' => $application->id,
+                'activity_class_id' => $class->id,
+                'evaluation_type' => 'rtl',
+                'task_type' => 'rtl',
+                'title' => 'RTL Dummy',
+                'plan_text' => 'Menerapkan materi pelatihan di kelas.',
+                'implementation_text' => 'Dilaksanakan pada dua pertemuan.',
+                'result_text' => self::NOTE,
+                'status' => 'submitted',
+                'revision_count' => 0,
+                'started_at' => now(),
+                'submitted_at' => now(),
+            ]));
+    }
+
+    /** Daftar dibiarkan berstatus draf agar verifikasinya dapat dicoba sendiri. */
+    private function fillNominative(Request $request, Activity $activity): void
+    {
+        if (DB::table('nominative_lists')->where('activity_id', $activity->id)->exists()) {
+            return;
+        }
+
+        $this->finance->assertReadyForNominative($activity);
+        app(FinanceController::class)->buildNominative($request, (int) $activity->id)->update(['note' => self::NOTE]);
     }
 
     /** Pendaftar yang menunggu tindakan; akun dummy dibuat bila akun peserta habis. */
@@ -101,6 +326,8 @@ class PanitiaDummyDataService
             || Application::where('activity_id', $activity->id)->where('status', $status)->exists()) {
             return;
         }
+        // Peserta tetap dipilih dulu agar tidak kehabisan akun oleh antrean pendaftar.
+        $this->finance->participants($activity);
 
         $users = User::where('is_active', true)
             ->whereHas('roles', fn ($q) => $q->where('role', 'peserta'))
@@ -201,72 +428,89 @@ class PanitiaDummyDataService
     }
 
     /** JP bertambah: nominatif dummy dihitung ulang agar honor tetap sesuai. */
-    private function refreshNominative(Request $request, Activity $activity, User $actor): void
+    private function refreshNominative(Request $request, Activity $activity): void
     {
         $list = DB::table('nominative_lists')->where('activity_id', $activity->id)->first();
         if ($list && $list->status !== 'paid' && $list->note === self::NOTE) {
             app(FinanceController::class)->buildNominative($request, (int) $activity->id);
-            if ($list->payment_reference === 'SP2D-DUMMY-'.$activity->id) {
+            if ($list->status !== 'verified') {
+                return;
+            }
+            DB::table('nominative_lists')->where('id', $list->id)->update(['status' => 'verified', 'verified_by' => $list->verified_by, 'verified_at' => $list->verified_at]);
+            if ($list->payment_reference === FinanceDummyDataService::paymentReference($activity)) {
                 // Bukti transfer dummy ikut disusun ulang sesuai total baru.
                 DB::table('nominative_lists')->where('id', $list->id)->update(['payment_reference' => null, 'payment_proof_path' => null]);
+                $this->finance->fillDisbursement($activity);
             }
-            $this->finance->prepareDisbursement($activity, $actor, true);
         }
     }
 
-    /** Pre-test, post-test, tugas, dan survei untuk peserta yang belum bernilai. */
-    private function fillScores(Activity $activity, User $actor): void
+    /**
+     * Pre-test, post-test, dan tugas untuk peserta yang belum bernilai atau
+     * jawabannya masih menunggu dinilai.
+     *
+     * @param  list<string>|null  $userIds
+     */
+    public function fillScores(Activity $activity, User $actor, ?array $userIds = null, bool $allowFailure = true): void
     {
-        $participants = Application::where('activity_id', $activity->id)->where('status', ParticipantStatus::ACTIVE_PARTICIPANT)->orderBy('id')->get()
-            ->filter(fn (Application $application) => $this->scores->calculate($application->user_id, (int) $activity->id) === null)
+        $pending = EvaluationTask::where('activity_id', $activity->id)->where('status', 'submitted')->whereNull('score')
+            ->where(fn ($q) => $q->whereNull('task_type')->orWhere('task_type', '!=', 'rtl'))->pluck('user_id');
+        $participants = Application::where('activity_id', $activity->id)->where('status', ParticipantStatus::ACTIVE_PARTICIPANT)
+            ->when($userIds !== null, fn ($q) => $q->whereIn('user_id', $userIds))
+            ->orderBy('id')->get()
+            ->filter(fn (Application $application) => $pending->contains($application->user_id)
+                || $this->scores->calculate($application->user_id, (int) $activity->id) === null)
             ->values();
-
-        if ($participants->isNotEmpty()) {
-            $preTest = $this->assessment($activity, 'pre_test', 'Pre-test', $actor);
-            $postTest = $this->assessment($activity, 'post_test', 'Post-test', $actor);
-            $taskId = DB::table('task_definitions')->where('activity_id', $activity->id)->value('id')
-                ?? DB::table('task_definitions')->insertGetId([
-                    'activity_id' => $activity->id,
-                    'created_by' => $actor->id,
-                    'title' => 'Tugas Dummy',
-                    'instructions' => self::NOTE,
-                    'due_at' => now()->subDay(),
-                    'status' => 'published',
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ]);
-
-            foreach ($participants as $index => $application) {
-                // Peserta terakhir sengaja di bawah batas agar ada contoh tidak lulus.
-                $base = $participants->count() > 1 && $index === $participants->count() - 1 ? 50 : 78 + $index % 15;
-                $common = [
-                    'user_id' => $application->user_id,
-                    'activity_id' => $activity->id,
-                    'application_id' => $application->id,
-                    'started_at' => now()->subDays(2),
-                    'submitted_at' => now()->subDays(2),
-                    'graded_at' => now()->subDay(),
-                    'graded_by' => $actor->id,
-                    'finalized_at' => now()->subDay(),
-                    'status' => 'graded',
-                ];
-                EvaluationTask::create($common + ['assessment_id' => $preTest, 'evaluation_type' => 'assessment', 'score' => $base - 8]);
-                EvaluationTask::create($common + ['assessment_id' => $postTest, 'evaluation_type' => 'assessment', 'score' => $base + 4]);
-                EvaluationTask::create($common + ['task_definition_id' => $taskId, 'evaluation_type' => 'task', 'task_type' => 'task', 'title' => 'Tugas Dummy', 'score' => $base + 2, 'feedback' => self::NOTE]);
-            }
+        if ($participants->isEmpty()) {
+            return;
         }
 
-        $this->fillSurvey($activity, $actor);
+        $preTest = $this->assessment($activity, 'pre_test', 'Pre-test', $actor);
+        $postTest = $this->assessment($activity, 'post_test', 'Post-test', $actor);
+        $taskId = $this->fillTaskDefinition($activity, $actor);
+
+        foreach ($participants as $index => $application) {
+            // Peserta terakhir sengaja di bawah batas agar ada contoh tidak lulus.
+            $base = $allowFailure && $participants->count() > 1 && $index === $participants->count() - 1 ? 50 : 78 + $index % 15;
+            $this->score($activity, $application, $actor, ['assessment_id' => $preTest], $base - 8, ['evaluation_type' => 'assessment']);
+            $this->score($activity, $application, $actor, ['assessment_id' => $postTest], $base + 4, ['evaluation_type' => 'assessment']);
+            $this->score($activity, $application, $actor, ['task_definition_id' => $taskId], $base + 2, ['evaluation_type' => 'task', 'task_type' => 'task', 'title' => 'Tugas Dummy']);
+        }
+    }
+
+    /**
+     * @param  array<string, int>  $source
+     * @param  array<string, string>  $attributes
+     */
+    private function score(Activity $activity, Application $application, User $actor, array $source, int $score, array $attributes): void
+    {
+        $graded = ['score' => $score, 'status' => 'graded', 'graded_at' => now(), 'graded_by' => $actor->id, 'finalized_at' => now(), 'feedback' => self::NOTE];
+        $existing = EvaluationTask::where('user_id', $application->user_id)->where($source)->latest('id')->first();
+        if ($existing) {
+            if ($existing->score === null && $existing->status === 'submitted') {
+                $existing->update($graded);
+            }
+
+            return;
+        }
+
+        EvaluationTask::create($source + $attributes + $graded + [
+            'user_id' => $application->user_id,
+            'activity_id' => $activity->id,
+            'application_id' => $application->id,
+            'started_at' => now(),
+            'submitted_at' => now(),
+        ]);
     }
 
     private function fillSurvey(Activity $activity, User $actor): void
     {
-        if (DB::table('assessments')->where('activity_id', $activity->id)->where('type', 'survey')->exists()) {
+        $surveyId = $this->assessment($activity, 'survey', 'Survei Kepuasan', $actor);
+        $questionId = DB::table('assessment_questions')->where('assessment_id', $surveyId)->where('type', 'scale')->value('id');
+        if (! $questionId || DB::table('survey_completions')->where('assessment_id', $surveyId)->exists()) {
             return;
         }
 
-        $surveyId = $this->assessment($activity, 'survey', 'Survei Kepuasan', $actor);
-        $questionId = DB::table('assessment_questions')->where('assessment_id', $surveyId)->value('id');
         $userIds = DB::table('applications')->where('activity_id', $activity->id)->where('status', ParticipantStatus::ACTIVE_PARTICIPANT)->pluck('user_id');
 
         foreach ($userIds as $index => $userId) {
@@ -287,7 +531,7 @@ class PanitiaDummyDataService
             'type' => $type,
             'title' => $label.' Dummy',
             'opens_at' => now()->subDays(3),
-            'closes_at' => now()->subDay(),
+            'closes_at' => now()->addWeek(),
             'duration_minutes' => 30,
             'status' => 'published',
             'created_at' => now(),
@@ -360,7 +604,7 @@ class PanitiaDummyDataService
     }
 
     /** Keputusan Ketua mengikuti rekomendasi sistem, sehingga PJ tinggal memfinalkan. */
-    private function fillDecisions(Activity $activity): void
+    public function fillDecisions(Activity $activity): void
     {
         $ketuaId = $this->committeeId($activity, 'ketua');
         if ($ketuaId === null) {
@@ -400,20 +644,20 @@ class PanitiaDummyDataService
         }
     }
 
-    private function fillFinalReport(Activity $activity): void
+    private function fillFinalReport(Activity $activity, bool $submit): void
     {
-        if ($activity->final_report_path !== null || $activity->final_report_status !== 'draft') {
+        if ($activity->final_report_status !== 'draft') {
             return;
         }
-
-        $activity->update([
-            'final_report_path' => $this->archive->generateFinalReport($activity),
-            'final_report_status' => 'submitted',
-            'final_report_submitted_at' => now(),
-        ]);
+        if ($activity->final_report_path === null) {
+            $activity->update(['final_report_path' => $this->archive->generateFinalReport($activity)]);
+        }
+        if ($submit) {
+            $activity->update(['final_report_status' => 'submitted', 'final_report_submitted_at' => now()]);
+        }
     }
 
-    private function fillLetters(Activity $activity): void
+    public function fillLetters(Activity $activity): void
     {
         $ketuaId = $this->committeeId($activity, 'ketua');
         if ($ketuaId === null || DB::table('tte_documents')->where('activity_id', $activity->id)->where('doc_type', '!=', 'sertifikat')->exists()) {

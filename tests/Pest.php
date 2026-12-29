@@ -2,6 +2,7 @@
 
 use App\Models\Activity;
 use App\Models\User;
+use App\Support\PanitiaWorkspace;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -63,4 +64,16 @@ function dummyFinanceActivity(array $attributes = []): array
     }
 
     return [$activity, $team];
+}
+
+/** Isi semua menu satu posisi berurutan, termasuk verifikasi nominatif milik Keuangan. */
+function fillPanitiaMenus(Activity $activity, User $user, string $position): void
+{
+    foreach (array_column(PanitiaWorkspace::menus($position), 'key') as $menu) {
+        $list = DB::table('nominative_lists')->where('activity_id', $activity->id)->first();
+        if ($menu === 'pencairan' && $list->status === 'draft') {
+            test()->actingAs($user)->patch("/kegiatan/{$activity->id}/keuangan/nominatif/{$list->id}", ['status' => 'verified'])->assertRedirect()->assertSessionHasNoErrors();
+        }
+        test()->actingAs($user)->post("/panitia/kegiatan/{$activity->id}/data-dummy", ['menu' => $menu])->assertRedirect()->assertSessionHasNoErrors();
+    }
 }

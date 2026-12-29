@@ -2,6 +2,7 @@
 import { Head, router } from '@inertiajs/vue3';
 import { BookOpenText, Check, FileText, Filter, Hash, PenLine, RotateCcw, Search, Send, Upload, UserRound } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
+import DummyFillButton from '@/components/DummyFillButton.vue';
 import CardHeader from '@/components/CardHeader.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import FormField from '@/components/FormField.vue';
@@ -198,7 +199,9 @@ const distribute = (id: number) => {
             title="Persuratan"
             description="Tinjau, paraf, dan pantau buku nomor surat keluar."
             :icon="FileText"
-        />
+        >
+            <DummyFillButton scope="admin_bgtk" menu="persuratan" label="Persuratan" />
+        </PageHeader>
 
         <Panel>
             <form class="card-surface flex flex-wrap items-center gap-2" @submit.prevent="applyFilter">

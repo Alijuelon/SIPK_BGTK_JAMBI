@@ -2,6 +2,7 @@
 import { Head, Link } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import { ArrowLeft, ArrowRight, Award, CalendarDays, Download, Eye, Hash, ShieldCheck, TriangleAlert } from '@lucide/vue';
+import DummyFillButton from '@/components/DummyFillButton.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import Panel from '@/components/Panel.vue';
@@ -53,6 +54,7 @@ const statusLabel = (status: string): string => {
             description="Daftar sertifikat elektronik yang diterbitkan untuk Anda beserta tautan verifikasi publik."
             :icon="Award"
         >
+            <DummyFillButton scope="peserta" menu="sertifikat" label="Sertifikat" />
             <Link
                 href="/kegiatan-saya"
                 class="inline-flex min-h-11 items-center gap-1.5 rounded-button border border-border bg-surface px-4 text-small font-semibold text-primary transition hover:bg-surface-soft md:min-h-10"

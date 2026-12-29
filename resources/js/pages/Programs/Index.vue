@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DummyFillButton from '@/components/DummyFillButton.vue';
 import Panel from '@/components/Panel.vue';
 import { ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
@@ -23,6 +24,7 @@ const selectClass = 'h-11 w-full min-w-0 rounded-input border border-input-borde
 
     <div class="space-y-3">
         <PageHeader title="Daftar Program" description="Temukan program peningkatan kompetensi GTK" :icon="BookOpen">
+            <DummyFillButton scope="peserta" menu="program" label="Program" />
             <TagChip tone="slate">{{ pagination.total }} program</TagChip>
         </PageHeader>
 

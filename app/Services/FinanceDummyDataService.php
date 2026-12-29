@@ -31,6 +31,8 @@ class FinanceDummyDataService
 
     private const MAX_PARTICIPANTS = 10;
 
+    private const FINAL_STATUSES = ['selected', 'confirmed', 'active_participant', 'passed'];
+
     /** Komponen => [satuan, tarif, kode akun, uraian]. */
     private const COMPONENTS = [
         'uang_harian' => ['OH', 150000, '524114.01', 'Uang harian peserta (dummy)'],
@@ -61,22 +63,29 @@ class FinanceDummyDataService
     public function prepareLearning(Activity $activity, User $actor): array
     {
         $sessions = $this->fillSessions($activity);
-        $participants = $this->fillParticipants($activity);
-
-        if ($participants->isEmpty()) {
-            throw ValidationException::withMessages(['dummy' => 'Tidak ada akun peserta aktif yang dapat dipakai sebagai data dummy.']);
-        }
-
-        $this->fillAttendance($activity, $sessions, $participants, $actor);
+        $participants = $this->participants($activity);
+        $this->enrollParticipants($activity, $participants, $actor);
 
         return [$sessions, $participants];
     }
 
     /**
-     * Isi data sebelum daftar nominatif dihitung. Untuk Keuangan, KAK dibuat
-     * sudah disetujui PJ; untuk posisi lain KAK baru dibiarkan menunggu PJ.
+     * Berkas, kelas, dan presensi untuk peserta yang diberikan.
+     *
+     * @param  Collection<int, Application>  $participants
      */
-    public function prepare(Activity $activity, User $actor, bool $planningApproved = true): void
+    public function enrollParticipants(Activity $activity, Collection $participants, User $actor): void
+    {
+        $this->fillParticipantDocuments($activity, $participants);
+        $this->fillAttendance($activity, $this->fillSessions($activity), $participants, $actor);
+    }
+
+    /**
+     * Menu Validasi RAB. Jadwal sesi dan daftar peserta ikut dibuat karena
+     * menjadi dasar hitungan RAB. Untuk Keuangan, KAK dibuat sudah disetujui
+     * PJ; untuk posisi lain KAK baru dibiarkan menunggu PJ.
+     */
+    public function fillPlanning(Activity $activity, User $actor, bool $approved = true): void
     {
         $pjId = DB::table('activity_committees')->where('activity_id', $activity->id)->where('position', 'pj')->value('user_id');
         if ($pjId === null) {
@@ -84,44 +93,72 @@ class FinanceDummyDataService
         }
 
         $this->fillTariffs($activity);
+        $this->fillSessions($activity);
+        $participants = $this->participants($activity);
+        $this->fillBudget($activity, $participants->count(), $actor);
+        $planning = $approved ? 'approved' : 'pending';
+        $this->fillPlanningDocuments($activity, $actor, (string) $pjId, $participants->count(), ['kak' => $planning, 'tor' => $planning, 'rab' => 'pending']);
+        $this->fillCommitment($activity, $participants, $actor);
+    }
+
+    /** Menu Verifikasi SPJ: rekening, berkas, presensi, klaim, dan dokumen SPJ. */
+    public function fillVerification(Activity $activity, User $actor): void
+    {
+        if (! DB::table('budget_lines')->where('activity_id', $activity->id)->exists()) {
+            throw ValidationException::withMessages(['dummy' => 'Pagu anggaran belum ada. Isi menu Validasi RAB terlebih dahulu.']);
+        }
+
         [, $participants] = $this->prepareLearning($activity, $actor);
         $this->fillRecipients($activity, $participants, $actor);
-        $this->fillBudget($activity, $participants->count(), $actor);
-        $this->fillPlanningDocuments($activity, $actor, (string) $pjId, $participants->count(), $planningApproved);
-        $this->fillCommitment($activity, $participants, $actor);
+        $this->fillPlanningDocuments($activity, $actor, null, $participants->count(), ['spj' => 'pending']);
         $this->fillClaims($activity, $participants, $actor);
     }
 
-    /** Nominatif siap dicairkan: terverifikasi dan bukti transfer terisi. */
-    public function prepareDisbursement(Activity $activity, User $actor, bool $listIsNew): void
+    /** Nominatif baru dihitung setelah presensi dan rekening penerima tersedia. */
+    public function assertReadyForNominative(Activity $activity): void
+    {
+        $recipients = DB::table('applications')->where('activity_id', $activity->id)
+            ->whereIn('status', self::FINAL_STATUSES)->pluck('user_id');
+        $ready = $recipients->isNotEmpty()
+            && FinancialProfile::whereIn('user_id', $recipients)->count() === $recipients->count()
+            && DB::table('attendance_records')->join('class_sessions', 'class_sessions.id', '=', 'attendance_records.class_session_id')
+                ->where('class_sessions.activity_id', $activity->id)->exists();
+
+        if (! $ready) {
+            throw ValidationException::withMessages(['dummy' => 'Presensi atau rekening penerima belum lengkap. Isi menu Verifikasi SPJ terlebih dahulu.']);
+        }
+    }
+
+    /** Menu Pencairan & Arsip: bukti transfer untuk nominatif yang sudah diverifikasi. */
+    public function fillDisbursement(Activity $activity): void
     {
         $list = DB::table('nominative_lists')->where('activity_id', $activity->id)->first();
-        if (! $list) {
+        if (! $list || $list->status !== 'verified') {
+            throw ValidationException::withMessages(['dummy' => 'Daftar nominatif belum diverifikasi. Buat dan verifikasi di menu Nominatif & Kuitansi terlebih dahulu.']);
+        }
+        if (! empty($list->payment_reference) || ! empty($list->payment_proof_path)) {
             return;
         }
 
-        $update = [];
-        if ($listIsNew) {
-            $update += ['status' => 'verified', 'verified_by' => $actor->id, 'verified_at' => now(), 'note' => self::NOTE];
-        }
-        if (empty($list->payment_reference) && empty($list->payment_proof_path)) {
-            $reference = 'SP2D-DUMMY-'.$activity->id;
-            $file = $this->storeDocument($activity, 'bukti-transfer', 'Bukti Transfer', $this->table([
-                'Referensi' => $reference,
-                'Tanggal transfer' => today()->translatedFormat('d F Y'),
-                'Jumlah penerima' => DB::table('nominative_items')->where('list_id', $list->id)->count().' orang',
-                'Total bersih' => $this->rupiah((float) $list->total_net),
-            ]));
-            $update += [
-                'payment_reference' => $reference,
-                'payment_proof_path' => $file['path'],
-                'payment_proof_name' => 'bukti-transfer-dummy.pdf',
-                'transfer_date' => today()->toDateString(),
-            ];
-        }
-        if ($update !== []) {
-            DB::table('nominative_lists')->where('id', $list->id)->update($update + ['updated_at' => now()]);
-        }
+        $reference = self::paymentReference($activity);
+        $file = $this->storeDocument($activity, 'bukti-transfer', 'Bukti Transfer', $this->table([
+            'Referensi' => $reference,
+            'Tanggal transfer' => today()->translatedFormat('d F Y'),
+            'Jumlah penerima' => DB::table('nominative_items')->where('list_id', $list->id)->count().' orang',
+            'Total bersih' => $this->rupiah((float) $list->total_net),
+        ]));
+        DB::table('nominative_lists')->where('id', $list->id)->update([
+            'payment_reference' => $reference,
+            'payment_proof_path' => $file['path'],
+            'payment_proof_name' => 'bukti-transfer-dummy.pdf',
+            'transfer_date' => today()->toDateString(),
+            'updated_at' => now(),
+        ]);
+    }
+
+    public static function paymentReference(Activity $activity): string
+    {
+        return 'SP2D-DUMMY-'.$activity->id;
     }
 
     /**
@@ -210,13 +247,13 @@ class FinanceDummyDataService
         }
     }
 
-    private function fillPlanningDocuments(Activity $activity, User $actor, string $pjId, int $participantCount, bool $approved): void
+    /** @param array<string, string> $categories kategori => status tinjauan */
+    private function fillPlanningDocuments(Activity $activity, User $actor, ?string $pjId, int $participantCount, array $categories): void
     {
-        $planning = $approved ? 'approved' : 'pending';
-        foreach (['kak' => $planning, 'tor' => $planning, 'rab' => 'pending', 'spj' => 'pending'] as $category => $review) {
+        foreach ($categories as $category => $review) {
             $latest = DB::table('activity_documents')->where('activity_id', $activity->id)->where('category', $category)->latest('id')->first();
             // KAK wajib disetujui PJ agar pagu dapat divalidasi.
-            $usable = $latest && ($category !== 'kak' || ! $approved || ($latest->review_status === 'approved' && $latest->reviewed_by === $pjId));
+            $usable = $latest && ($category !== 'kak' || $review !== 'approved' || ($latest->review_status === 'approved' && $latest->reviewed_by === $pjId));
             if ($usable) {
                 continue;
             }
@@ -260,7 +297,7 @@ class FinanceDummyDataService
     }
 
     /** @return Collection<int, ClassSession> */
-    private function fillSessions(Activity $activity): Collection
+    public function fillSessions(Activity $activity): Collection
     {
         $sessions = ClassSession::where('activity_id', $activity->id)->orderBy('starts_at')->get();
         if ($sessions->isNotEmpty()) {
@@ -302,11 +339,11 @@ class FinanceDummyDataService
      *
      * @return Collection<int, Application>
      */
-    private function fillParticipants(Activity $activity): Collection
+    public function participants(Activity $activity): Collection
     {
         $final = Application::with('user')
             ->where('activity_id', $activity->id)
-            ->whereIn('status', ['selected', 'confirmed', 'active_participant', 'passed'])
+            ->whereIn('status', self::FINAL_STATUSES)
             ->orderBy('id')
             ->get();
 
@@ -324,7 +361,17 @@ class FinanceDummyDataService
             }
         }
 
-        foreach ($final->values() as $index => $application) {
+        if ($final->isEmpty()) {
+            throw ValidationException::withMessages(['dummy' => 'Tidak ada akun peserta aktif yang dapat dipakai sebagai data dummy.']);
+        }
+
+        return $final;
+    }
+
+    /** @param Collection<int, Application> $participants */
+    private function fillParticipantDocuments(Activity $activity, Collection $participants): void
+    {
+        foreach ($participants->values() as $index => $application) {
             if (DB::table('application_documents')->where('application_id', $application->id)->exists()) {
                 continue;
             }
@@ -337,8 +384,6 @@ class FinanceDummyDataService
                 'updated_at' => now(),
             ] + $this->participantDocument($activity, $application, 'Surat Tugas'));
         }
-
-        return $final;
     }
 
     public function createApplication(Activity $activity, User $user, string $status): Application
@@ -395,6 +440,10 @@ class FinanceDummyDataService
             $pending = $session->title === self::PENDING_SESSION;
             foreach ($participants as $application) {
                 DB::table('class_session_participants')->insertOrIgnore(['class_session_id' => $session->id, 'user_id' => $application->user_id, 'application_id' => $application->id, 'status' => 'active_participant'] + $stamp);
+                // Pada kegiatan berjalan, sesi mendatang dibiarkan untuk dipindai peserta.
+                if ($activity->status === 'ongoing' && $session->starts_at->isFuture()) {
+                    continue;
+                }
 
                 if (! DB::table('attendance_records')->where('class_session_id', $session->id)->where('user_id', $application->user_id)->exists()) {
                     DB::table('attendance_records')->insert([
@@ -460,7 +509,7 @@ class FinanceDummyDataService
     }
 
     /** Status pajak mengikuti golongan pada data GTK. */
-    private function taxStatus(string $userId): string
+    public function taxStatus(string $userId): string
     {
         $grade = (string) DB::table('gtk_profiles')->where('user_id', $userId)->value('rank_grade');
 

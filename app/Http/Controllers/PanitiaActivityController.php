@@ -12,6 +12,7 @@ use App\Support\PanitiaWorkspace;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -42,14 +43,17 @@ class PanitiaActivityController extends Controller
         ]);
     }
 
-    /** Lengkapi menu posisi pengguna dengan data contoh (khusus lingkungan lokal). */
+    /** Lengkapi satu menu posisi pengguna dengan data contoh (khusus lingkungan lokal). */
     public function fillDummy(Request $request, Activity $activity, PanitiaDummyDataService $dummy): RedirectResponse
     {
         abort_unless(FinanceDummyDataService::available(), 404);
         $position = CommitteeAccess::position($request->user(), $activity->id);
         abort_if($position === null || ! in_array($position, PanitiaPosition::POSITIONS, true), 403);
 
-        DB::transaction(function () use ($request, $activity, $dummy, $position) {
+        $menus = array_column(PanitiaWorkspace::menus($position), 'label', 'key');
+        $menu = (string) $request->validate(['menu' => ['required', Rule::in(array_keys($menus))]])['menu'];
+
+        DB::transaction(function () use ($request, $activity, $dummy, $position, $menu) {
             $locked = Activity::query()->whereKey($activity->id)->lockForUpdate()->firstOrFail();
             if (! PanitiaDummyDataService::fillable($locked, $position)) {
                 throw ValidationException::withMessages(['dummy' => $position === 'keuangan'
@@ -57,19 +61,19 @@ class PanitiaActivityController extends Controller
                     : 'Kegiatan sudah selesai atau kelulusannya sudah final, sehingga data dummy tidak dapat ditambahkan.']);
             }
 
-            $dummy->fill($request, $locked, $request->user(), $position);
+            $dummy->fillMenu($request, $locked, $request->user(), $position, $menu);
 
             DB::table('audit_logs')->insert([
                 'user_id' => $request->user()->id,
                 'event' => 'panitia.dummy_filled',
                 'ip_address' => $request->ip(),
-                'metadata' => json_encode(['activity_id' => $activity->id, 'position' => $position]),
+                'metadata' => json_encode(['activity_id' => $activity->id, 'position' => $position, 'menu' => $menu]),
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
         });
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Data dummy '.PanitiaPosition::label($position).' sudah diisi.']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Data dummy '.$menus[$menu].' sudah diisi.']);
 
         return back();
     }

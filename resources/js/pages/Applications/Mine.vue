@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DummyFillButton from '@/components/DummyFillButton.vue';
 import Panel from '@/components/Panel.vue';
 import { Head, Link } from '@inertiajs/vue3';
 import { ArrowRight, BookOpen, CalendarDays, Eye, IdCard, Layers3, Users } from '@lucide/vue';
@@ -17,7 +18,9 @@ defineProps<{ applications: any[] }>();
             title="Kegiatan Saya"
             description="Pantau pendaftaran, kelas, presensi, penilaian, hasil kelulusan, dan status sertifikat."
             :icon="CalendarDays"
-        />
+        >
+            <DummyFillButton scope="peserta" menu="kegiatan-saya" label="Kegiatan Saya" />
+        </PageHeader>
 
         <EmptyState
             v-if="!applications.length"

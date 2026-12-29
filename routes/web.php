@@ -16,6 +16,7 @@ use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\AttendanceReviewController;
 use App\Http\Controllers\CekGtkController;
 use App\Http\Controllers\CertificateController;
+use App\Http\Controllers\DummyDataController;
 use App\Http\Controllers\FacilitatorController;
 use App\Http\Controllers\FacilitatorDashboardController;
 use App\Http\Controllers\FinanceController;
@@ -233,7 +234,10 @@ Route::middleware(['auth', 'active', 'role:peserta'])->group(function () {
     Route::get('/kegiatan/{activity}/nilai', [AssessmentGradingController::class, 'myScores']);
 });
 
+Route::middleware(['auth', 'active', '2fa.required'])->post('/data-dummy/{role}/{menu}', [DummyDataController::class, 'store']);
+
 Route::middleware(['auth', 'active', 'role:fasilitator'])->prefix('fasilitator')->group(function () {
+    Route::post('/kelas/{activity}/{class}/data-dummy', [DummyDataController::class, 'storeClass']);
     Route::get('/', [FacilitatorDashboardController::class, 'dashboard']);
     Route::get('/kelas', [FacilitatorDashboardController::class, 'classes']);
     Route::get('/kelas/{activity}/ringkasan-pdf', [FacilitatorDashboardController::class, 'summaryPdf']);
