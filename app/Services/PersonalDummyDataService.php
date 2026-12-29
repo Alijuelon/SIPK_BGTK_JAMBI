@@ -38,12 +38,27 @@ class PersonalDummyDataService
 
     private const CLASSMATES = 3;
 
+    /** @var array<string, string>|null posisi => id akun yang ditetapkan pemanggil */
+    private ?array $team = null;
+
     public function __construct(
         private readonly FinanceDummyDataService $finance,
         private readonly PanitiaDummyDataService $panitia,
         private readonly OfficialDocumentService $letters,
         private readonly TteSigningService $signing,
     ) {}
+
+    /**
+     * Tetapkan susunan panitia untuk kegiatan yang dibuat berikutnya.
+     *
+     * @param  array<string, string>  $team  posisi => id akun
+     */
+    public function useTeam(array $team): self
+    {
+        $this->team = $team;
+
+        return $this;
+    }
 
     public function fill(Request $request, User $actor, string $role, string $menu): void
     {
@@ -269,13 +284,13 @@ class PersonalDummyDataService
     }
 
     /** @return array<string, mixed> */
-    private function approved(string $status): array
+    public function approved(string $status): array
     {
         return ['status' => $status, 'approval_status' => 'approved', 'submitted_at' => now(), 'approved_at' => now()];
     }
 
     /** @param array<string, mixed> $attributes */
-    private function createActivity(string $prefix, string $title, User $actor, array $attributes = []): Activity
+    public function createActivity(string $prefix, string $title, User $actor, array $attributes = []): Activity
     {
         $team = $this->committee();
         $number = Activity::where('code', 'like', $prefix.'-%')->count() + 1;
@@ -330,6 +345,10 @@ class PersonalDummyDataService
      */
     private function committee(): array
     {
+        if ($this->team !== null) {
+            return $this->team;
+        }
+
         $users = User::where('is_active', true)->whereHas('roles', fn ($q) => $q->where('role', 'panitia'))->orderBy('name')->get();
         $positions = PanitiaPosition::POSITIONS;
         if ($users->count() < count($positions)) {

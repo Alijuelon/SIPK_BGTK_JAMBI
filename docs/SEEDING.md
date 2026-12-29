@@ -111,6 +111,41 @@ secret_akun = Base32_Upper( HMAC-SHA256(key = SEED_2FA_SECRET, message = email)[
 
 Hal ini dilakukan karena proteksi replay Fortify mengunci berdasarkan hash secret; jika semua akun memakai satu secret, hanya satu login per langkah waktu yang berhasil. Script E2E dan test memakai penurunan yang sama (`DevDataSeeder::twoFactorSecretFor`).
 
+## Data lengkap (`DataLengkapSeeder`)
+
+Satu seeder untuk semua data contoh: akun setiap peran, kegiatan di setiap tahap, dan isi semua menu. Hanya di `local`/`testing`, butuh `SEED_DEFAULT_PASSWORD`, tidak menghapus apa pun, dan aman dijalankan ulang.
+
+```bash
+# menambahkan ke database yang ada
+php artisan db:seed --class=DataLengkapSeeder
+
+# mulai dari kosong: SEMUA data lama terhapus
+php artisan migrate:fresh --seeder=DataLengkapSeeder
+```
+
+`SEED_PROFILE=lengkap` membuat `php artisan db:seed` memakai seeder ini.
+
+| Akun | Peran |
+|---|---|
+| `super.admin@sipk.test` | super_admin |
+| `admin.bgtk@sipk.test` | admin_bgtk |
+| `pimpinan@sipk.test` | pimpinan (`kasubbag`) |
+| `agus.setiawan@bgtk.go.id` | panitia, PJ |
+| `dedi.supriadi@bgtk.go.id` | panitia, Ketua |
+| `nurul.aini@bgtk.go.id` | panitia, Anggota |
+| `rina.marlina@bgtk.go.id` | panitia, Keuangan |
+| `hendra.gunawan@bgtk.go.id` | fasilitator |
+| `agus.salim@gmail.com` dan 15 akun lain | peserta |
+
+| Kegiatan | Keadaan |
+|---|---|
+| `DUMMY-KEGIATAN-1` | Draf: KAK menunggu PJ, surat masih draf |
+| `DUMMY-USULAN-1` | Menunggu persetujuan Pimpinan |
+| `DUMMY-PROGRAM-LURING-1`, `-DARING-1` | Pendaftaran dibuka; program luring berisi antrean pendaftar |
+| `DUMMY-BERJALAN-1` | Berjalan: jawaban menunggu dinilai, nominatif menunggu verifikasi |
+| `DUMMY-PENUTUPAN-1` | Usai: kelulusan dan laporan menunggu PJ, nominatif siap dibayar |
+| `DUMMY-SELESAI-1` | Selesai: sertifikat bertanda tangan contoh, nominatif dibayar |
+
 ## Profil manual (`SEED_PROFILE=manual`)
 
 Untuk uji manual end-to-end dipakai satu kegiatan contoh dan satu akun per peran aktif (9 akun `@sipk.test`, semua memakai `SEED_DEFAULT_PASSWORD`). Jalankan:

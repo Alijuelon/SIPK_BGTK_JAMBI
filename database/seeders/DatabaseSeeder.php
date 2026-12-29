@@ -13,12 +13,10 @@ class DatabaseSeeder extends Seeder
             SystemAccountSeeder::class,
         ]);
 
-        if ((string) config('sipk.seed.profile', 'dev') === 'manual') {
-            $this->call(ManualFlowSeeder::class);
-
-            return;
-        }
-
-        $this->call(DevDataSeeder::class);
+        $this->call(match ((string) config('sipk.seed.profile', 'dev')) {
+            'manual' => ManualFlowSeeder::class,
+            'lengkap' => DataLengkapSeeder::class,
+            default => DevDataSeeder::class,
+        });
     }
 }
